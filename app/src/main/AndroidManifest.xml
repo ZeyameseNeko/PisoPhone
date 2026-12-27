@@ -128,5 +128,14 @@
             </intent-filter>
         </receiver>
 
+        <!-- Dev/provisioning-only: lets the flasher tool release Device Owner without a factory reset -->
+        <receiver
+            android:name=".receivers.DebugOwnerReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.projectserahpisorent.launcher.action.RELEASE_OWNER" />
+            </intent-filter>
+        </receiver>
+
     </application>
 </manifest>

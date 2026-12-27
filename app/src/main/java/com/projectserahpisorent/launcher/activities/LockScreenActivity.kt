@@ -208,6 +208,14 @@ class LockScreenActivity : AppCompatActivity() {
     }
 
     private fun showPinDialog() {
+        if (!PrefsHelper.hasAdminPin(this)) {
+            com.projectserahpisorent.launcher.utils.PinDialogHelper.showSetupPinDialog(this, isChange = false) {
+                PrefsHelper.setPinAttempts(this, 0)
+                startActivity(Intent(this, AdminActivity::class.java).putExtra("pin_ok", true))
+            }
+            return
+        }
+
         val dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_admin_pin, null)
         val etPin = dialogView.findViewById<EditText>(R.id.et_dialog_pin)
         val btnCancel = dialogView.findViewById<Button>(R.id.btn_dialog_cancel)
@@ -221,8 +229,7 @@ class LockScreenActivity : AppCompatActivity() {
         btnEnter.setOnClickListener {
             val entered = etPin.text.toString().trim()
             val adminPin = PrefsHelper.getAdminPin(this)
-            val masterRecoveryPin = "02230224"
-            if (entered == adminPin || entered == masterRecoveryPin) {
+            if (adminPin != null && entered == adminPin) {
                 PrefsHelper.setPinAttempts(this, 0)
                 dialog.dismiss()
                 startActivity(Intent(this, AdminActivity::class.java).putExtra("pin_ok", true))

@@ -293,6 +293,15 @@
                 android:textSize="15sp"
                 android:layout_marginBottom="12dp"/>
 
+            <Button android:id="@+id/btn_change_pin"
+                android:layout_width="match_parent" android:layout_height="52dp"
+                android:background="@drawable/bg_btn_outline"
+                android:text="CHANGE ADMIN PIN"
+                android:textColor="@color/brand_primary"
+                android:textStyle="bold"
+                android:textSize="15sp"
+                android:layout_marginBottom="12dp"/>
+
             <Button android:id="@+id/btn_unlock_admin"
                 android:layout_width="match_parent" android:layout_height="52dp"
                 android:background="@drawable/bg_btn_amber"

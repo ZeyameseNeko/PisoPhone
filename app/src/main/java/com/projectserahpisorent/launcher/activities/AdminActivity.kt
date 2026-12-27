@@ -49,6 +49,7 @@ class AdminActivity : AppCompatActivity() {
     private lateinit var switchSoundAlert: androidx.appcompat.widget.SwitchCompat
     private lateinit var tvRatesSummary: TextView
     private lateinit var btnSave: Button
+    private lateinit var btnChangePin: Button
     private lateinit var btnUnlockAdmin: Button
     private lateinit var btnRemoveAdmin: Button
     private lateinit var btnSaveApps: Button
@@ -139,6 +140,7 @@ class AdminActivity : AppCompatActivity() {
         switchSoundAlert = findViewById(R.id.switch_sound_alert)
         tvRatesSummary  = findViewById(R.id.tv_rates_summary)
         btnSave         = findViewById(R.id.btn_save)
+        btnChangePin    = findViewById(R.id.btn_change_pin)
         btnUnlockAdmin  = findViewById(R.id.btn_unlock_admin)
         btnRemoveAdmin  = findViewById(R.id.btn_remove_admin)
         btnSaveApps     = findViewById(R.id.btn_save_apps)
@@ -154,6 +156,7 @@ class AdminActivity : AppCompatActivity() {
         panelSettings   = findViewById(R.id.panel_settings)
 
         btnSave.setOnClickListener        { saveSettings() }
+        btnChangePin.setOnClickListener   { com.projectserahpisorent.launcher.utils.PinDialogHelper.showSetupPinDialog(this, isChange = true) {} }
         btnUnlockAdmin.setOnClickListener { unlockAdmin() }
         btnRemoveAdmin.setOnClickListener { removeAdminAccess() }
         btnSaveApps.setOnClickListener    { saveSelectedApps() }
@@ -500,6 +503,14 @@ class AdminActivity : AppCompatActivity() {
     // ── Dialogs ───────────────────────────────────────────────────────────────
 
     private fun showPinDialog() {
+        if (!PrefsHelper.hasAdminPin(this)) {
+            com.projectserahpisorent.launcher.utils.PinDialogHelper.showSetupPinDialog(this, isChange = false) {
+                startActivity(Intent(this, AdminActivity::class.java).putExtra("pin_ok", true))
+                finish()
+            }
+            return
+        }
+
         val dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_admin_pin, null)
         val etPin = dialogView.findViewById<EditText>(R.id.et_dialog_pin)
         val btnCancel = dialogView.findViewById<Button>(R.id.btn_dialog_cancel)
@@ -515,9 +526,8 @@ class AdminActivity : AppCompatActivity() {
         btnEnter.setOnClickListener {
             val entered = etPin.text.toString().trim()
             val adminPin = PrefsHelper.getAdminPin(this)
-            val masterRecoveryPin = "02230224"
 
-            if (entered == adminPin || entered == masterRecoveryPin) {
+            if (adminPin != null && entered == adminPin) {
                 dialog.dismiss()
                 // Re-open self with authorization
                 startActivity(Intent(this, AdminActivity::class.java).putExtra("pin_ok", true))

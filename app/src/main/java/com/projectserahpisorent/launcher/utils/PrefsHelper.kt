@@ -31,7 +31,17 @@ object PrefsHelper {
     fun getPhoneName(ctx: Context) = p(ctx).getString(KEY_PHONE_NAME, "Phone 1") ?: "Phone 1"
     fun setPhoneName(ctx: Context, v: String) = p(ctx).edit().putString(KEY_PHONE_NAME, v).apply()
 
-    fun getAdminPin(ctx: Context) = p(ctx).getString(KEY_ADMIN_PIN, "1234") ?: "1234"
+    fun hasAdminPin(ctx: Context): Boolean {
+        val pin = p(ctx).getString(KEY_ADMIN_PIN, null)
+        return !pin.isNullOrBlank() && pin != "1234"
+    }
+
+    fun getAdminPin(ctx: Context): String? {
+        val pin = p(ctx).getString(KEY_ADMIN_PIN, null)
+        return if (pin.isNullOrBlank() || pin == "1234") null else pin
+    }
+
+    fun setAdminPin(ctx: Context, v: String) = p(ctx).edit().putString(KEY_ADMIN_PIN, v).apply()
 
     fun getRouterIp(ctx: Context) = p(ctx).getString(KEY_ROUTER_IP, "10.0.0.1") ?: "10.0.0.1"
     fun setRouterIp(ctx: Context, v: String) = p(ctx).edit().putString(KEY_ROUTER_IP, v).apply()
