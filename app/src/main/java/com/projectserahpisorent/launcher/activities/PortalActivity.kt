@@ -17,6 +17,7 @@ import androidx.activity.addCallback
 import com.projectserahpisorent.launcher.R
 import com.projectserahpisorent.launcher.services.SessionManager
 import com.projectserahpisorent.launcher.utils.PrefsHelper
+import com.projectserahpisorent.launcher.utils.OrientationHelper
 
 class PortalActivity : AppCompatActivity() {
 
@@ -162,6 +163,7 @@ class PortalActivity : AppCompatActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        OrientationHelper.applyAdaptiveOrientation(this)
         setContentView(R.layout.activity_portal)
 
         webView = findViewById(R.id.webview_portal)

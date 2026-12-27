@@ -432,8 +432,8 @@ class AdminActivity : AppCompatActivity() {
         PrefsHelper.setBusinessName(this, etBusinessName.text.toString().trim().ifBlank { "IAN CP RENT" })
         PrefsHelper.setRouterIp(this, etRouterIp.text.toString().trim().ifBlank { "10.0.0.1" })
         PrefsHelper.setSoundAlertEnabled(this, switchSoundAlert.isChecked)
+        loadSettingsTab() // refresh the header and fields
         toast("Settings saved!")
-        finish()
     }
 
     private fun unlockAdmin() {

@@ -39,7 +39,7 @@ object SessionManager {
             val ctx = appContext ?: return
             val end = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong(KEY_GRACE_END, 0L)
             val left = (end - System.currentTimeMillis()) / 1000
-            
+
             if (left <= 0) {
                 cancelGrace(ctx)
                 endSession(ctx)
@@ -55,7 +55,7 @@ object SessionManager {
         override fun run() {
             val ctx = appContext ?: return
             val remaining = getRemainingSeconds(ctx)
-            
+
             if (remaining <= 0 && !isAdminActive(ctx)) {
                 endSession(ctx)
             } else {
@@ -76,7 +76,7 @@ object SessionManager {
             .putLong(KEY_GRACE_END, end)
             .putBoolean(KEY_ACTIVE, true)
             .commit()
-            
+
         handler.removeCallbacks(countdownTask)
         handler.post(graceTask)
     }
@@ -102,7 +102,7 @@ object SessionManager {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val isExtending = prefs.getBoolean(KEY_ACTIVE, false)
         val isAdmin = prefs.getBoolean(KEY_ADMIN, false)
-        
+
         val newTotal = if (isExtending) {
             val remaining = getRemainingSeconds(context)
             if (isAdmin && remaining >= 999900L) {
@@ -124,7 +124,7 @@ object SessionManager {
 
         cancelGrace(context)
         currentSeconds = newTotal
-        
+
         context.sendBroadcast(Intent(ACTION_SESSION_STARTED).apply {
             putExtra(EXTRA_DURATION_SECONDS, newTotal)
         })
@@ -140,7 +140,7 @@ object SessionManager {
     fun setSession(context: Context, seconds: Long, amountPeso: Int = 0, keepAdmin: Boolean = true) {
         appContext = context.applicationContext
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        
+
         prefs.edit()
             .putLong(KEY_START, System.currentTimeMillis())
             .putLong(KEY_TOTAL, seconds)
@@ -150,8 +150,9 @@ object SessionManager {
             .commit()
 
         cancelGrace(context)
+        com.projectserahpisorent.launcher.utils.KioskManager.syncHomeAlias(context)
         currentSeconds = seconds
-        
+
         context.sendBroadcast(Intent(ACTION_SESSION_STARTED).apply {
             putExtra(EXTRA_DURATION_SECONDS, seconds)
         })
@@ -192,15 +193,16 @@ object SessionManager {
             .putBoolean(KEY_ADMIN, true)
             .remove(KEY_GRACE_END)
             .commit()
-            
+
         currentSeconds = 999999L
+        com.projectserahpisorent.launcher.utils.KioskManager.syncHomeAlias(context)
         context.sendBroadcast(Intent(ACTION_SESSION_STARTED).apply {
             putExtra(EXTRA_DURATION_SECONDS, 999999L)
         })
-        
+
         context.stopService(Intent(context, StatusBarBlockerService::class.java))
         try { com.projectserahpisorent.launcher.utils.LockdownHelper.removeLockdown(context) } catch (e: Exception) {}
-        
+
         handler.removeCallbacks(countdownTask)
         handler.post(countdownTask)
     }
@@ -221,7 +223,7 @@ object SessionManager {
     fun getRemainingSeconds(context: Context): Long {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (!prefs.getBoolean(KEY_ACTIVE, false)) return 0
-        
+
         val graceEnd = prefs.getLong(KEY_GRACE_END, 0L)
         if (graceEnd > 0) {
             return (graceEnd - System.currentTimeMillis()) / 1000
@@ -229,7 +231,7 @@ object SessionManager {
 
         val isAdmin = prefs.getBoolean(KEY_ADMIN, false)
         val total = prefs.getLong(KEY_TOTAL, 0)
-        
+
         // If Admin and total is the infinite flag, always return the flag value
         if (isAdmin && total >= 999999L) return 999999L
 
@@ -265,7 +267,7 @@ object SessionManager {
             .putLong(KEY_START, System.currentTimeMillis())
             .putLong(KEY_TOTAL, newRemaining)
             .commit()
-            
+
         currentSeconds = newRemaining
         broadcastUpdate()
     }
@@ -286,6 +288,7 @@ object SessionManager {
         handler.removeCallbacks(graceTask)
         currentSeconds = 0
         graceSeconds = 0
+        com.projectserahpisorent.launcher.utils.KioskManager.syncHomeAlias(context)
 
         if (wasActive && !silent) {
             context.sendBroadcast(Intent(ACTION_SESSION_ENDED))
@@ -300,7 +303,7 @@ object SessionManager {
 
         // Ensure LockScreen is shown immediately when session ends and not admin
         try {
-            if (!isAdmin) {
+            if (!isAdmin && com.projectserahpisorent.launcher.utils.KioskManager.isDeviceOwner(context)) {
                 val i = Intent(context, com.projectserahpisorent.launcher.activities.LockScreenActivity::class.java)
                 i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
                 context.startActivity(i)

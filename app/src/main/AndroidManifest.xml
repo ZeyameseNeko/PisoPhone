@@ -37,7 +37,7 @@
             android:name=".activities.LockScreenActivity"
             android:exported="false"
             android:launchMode="singleTop"
-            android:screenOrientation="portrait"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
             android:showOnLockScreen="true"
             android:excludeFromRecents="true"
             android:taskAffinity="" />
@@ -47,16 +47,27 @@
             android:name=".activities.LauncherActivity"
             android:exported="true"
             android:launchMode="singleTop"
-            android:screenOrientation="portrait"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
             android:showOnLockScreen="true"
             android:excludeFromRecents="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Home app role, enabled only for device owner -->
+        <activity-alias
+            android:name=".HomeAlias"
+            android:targetActivity=".activities.LauncherActivity"
+            android:enabled="false"
+            android:exported="true">
             <intent-filter android:priority="999">
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.HOME" />
                 <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity>
+        </activity-alias>
 
         <!-- Admin panel -->
         <activity
@@ -68,7 +79,7 @@
         <activity
             android:name=".activities.PortalActivity"
             android:exported="false"
-            android:screenOrientation="portrait"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
             android:theme="@style/AppTheme" />
 
         <!-- Router service -->

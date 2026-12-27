@@ -1,5 +1,6 @@
 package com.projectserahpisorent.launcher.activities
 
+import com.projectserahpisorent.launcher.utils.OrientationHelper
 import android.animation.*
 import android.annotation.SuppressLint
 import android.app.AppOpsManager
@@ -79,9 +80,25 @@ class LockScreenActivity : AppCompatActivity() {
         }
     }
 
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        adjustForOrientation()
+    }
+
+    private fun adjustForOrientation() {
+        // Keep the coin card at most 480dp wide, centered
+        val card = findViewById<android.view.View>(R.id.layout_center_card)
+        val marginDp = maxOf(28, (resources.configuration.screenWidthDp - 480) / 2)
+        val params = card.layoutParams as android.view.ViewGroup.MarginLayoutParams
+        params.marginStart = (marginDp * resources.displayMetrics.density).toInt()
+        params.marginEnd = params.marginStart
+        card.layoutParams = params
+    }
+
     @SuppressLint("UnspecifiedRegisterReceiverFlag", "ClickableViewAccessibility")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        com.projectserahpisorent.launcher.utils.KioskManager.syncHomeAlias(this)
 
         com.projectserahpisorent.launcher.utils.KioskManager.setupDeviceOwner(this)
 
@@ -103,7 +120,9 @@ class LockScreenActivity : AppCompatActivity() {
             setImmersive()
         }
 
+        OrientationHelper.applyAdaptiveOrientation(this)
         setContentView(R.layout.activity_lock_screen)
+        adjustForOrientation()
         bindViews()
 
         val filter = IntentFilter().apply {
@@ -566,7 +585,7 @@ class LockScreenActivity : AppCompatActivity() {
         val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, 100)
         val status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
         val isCharging = status == BatteryManager.BATTERY_STATUS_CHARGING ||
-            status == BatteryManager.BATTERY_STATUS_FULL
+                status == BatteryManager.BATTERY_STATUS_FULL
 
         val pct = if (level >= 0 && scale > 0) (level * 100 / scale.toFloat()).toInt() else 0
         tvBattery.text = "$pct%"

@@ -146,6 +146,12 @@ object PinDialogHelper {
                 return@setOnClickListener
             }
 
+            if (newPin == "1234") {
+                tvError.text = "1234 is too easy to guess. Use another PIN."
+                tvError.visibility = View.VISIBLE
+                return@setOnClickListener
+            }
+
             if (newPin != confirmPin) {
                 tvError.text = "PINs do not match"
                 tvError.visibility = View.VISIBLE

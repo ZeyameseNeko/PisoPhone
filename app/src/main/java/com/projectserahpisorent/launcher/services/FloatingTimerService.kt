@@ -57,9 +57,11 @@ class FloatingTimerService : Service() {
             if (!SessionManager.isAdminActive(this@FloatingTimerService)) {
                 handler.post {
                     SessionManager.endSession(this@FloatingTimerService)
-                    startActivity(Intent(this@FloatingTimerService, com.projectserahpisorent.launcher.activities.LockScreenActivity::class.java).apply {
-                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-                    })
+                    if (com.projectserahpisorent.launcher.utils.KioskManager.isDeviceOwner(this@FloatingTimerService)) {
+                        startActivity(Intent(this@FloatingTimerService, com.projectserahpisorent.launcher.activities.LockScreenActivity::class.java).apply {
+                            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                        })
+                    }
                 }
             }
         }
@@ -70,13 +72,14 @@ class FloatingTimerService : Service() {
             val remaining = SessionManager.getRemainingSeconds(this@FloatingTimerService)
             val isAdmin = SessionManager.isAdminActive(this@FloatingTimerService)
 
-            if (remaining <= 0 && SessionManager.isActive(this@FloatingTimerService)) {
-                // If not on LockScreen, force it
+            if (!isAdmin && remaining <= 0 && SessionManager.isActive(this@FloatingTimerService)) {
                 if (getForegroundApp() != packageName) {
-                    if (!isAdmin) SessionManager.endSession(this@FloatingTimerService)
-                    startActivity(Intent(this@FloatingTimerService, com.projectserahpisorent.launcher.activities.LockScreenActivity::class.java).apply {
-                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-                    })
+                    SessionManager.endSession(this@FloatingTimerService)
+                    if (com.projectserahpisorent.launcher.utils.KioskManager.isDeviceOwner(this@FloatingTimerService)) {
+                        startActivity(Intent(this@FloatingTimerService, com.projectserahpisorent.launcher.activities.LockScreenActivity::class.java).apply {
+                            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                        })
+                    }
                 }
             }
 
@@ -84,6 +87,14 @@ class FloatingTimerService : Service() {
             collapseStatusBar()
             updateUI(remaining)
             handler.postDelayed(this, 500)
+        }
+    }
+
+    // Checks often so beeps stay about 1 second apart
+    private val beepTicker = object : Runnable {
+        override fun run() {
+            beepIfNeeded(SessionManager.getRemainingSeconds(this@FloatingTimerService))
+            handler.postDelayed(this, 100)
         }
     }
 
@@ -173,6 +184,7 @@ class FloatingTimerService : Service() {
         }
         updateUI(SessionManager.getRemainingSeconds(this))
         handler.post(visibilityChecker)
+        handler.post(beepTicker)
     }
 
     private fun checkVisibility() {
@@ -411,46 +423,34 @@ class FloatingTimerService : Service() {
     }
 
     private fun updateUI(remaining: Long) {
-        val isAdmin = SessionManager.isAdminActive(this)
-        if (isAdmin) {
+        if (SessionManager.isAdminActive(this)) {
             // ALWAYS show ADMIN label for floating bubble regardless of test timer
             tvTimer?.text = "ADMIN"
             tvTimer?.setTextColor(android.graphics.Color.parseColor("#0288D1"))
             rootLayout?.setBackgroundResource(R.drawable.bg_floating_timer)
+            return
+        }
 
-            // Still allow beeps for Admin if a test timer is running!
-            if (remaining in 1..10 && PrefsHelper.isSoundAlertEnabled(this) && lastBeepSecond != remaining) {
-                lastBeepSecond = remaining
-                playAlertBeep()
-            } else if (remaining in 55..60 && PrefsHelper.isSoundAlertEnabled(this) && lastBeepSecond != remaining) {
-                lastBeepSecond = remaining
-                playAlertBeep()
-            }
-        } else {
-            val h = remaining / 3600
-            val m = (remaining % 3600) / 60
-            val s = remaining % 60
-            tvTimer?.text = String.format(java.util.Locale.US, "%02d:%02d:%02d", h, m, s)
-            tvTimer?.setTextColor(android.graphics.Color.WHITE)
-            when {
-                remaining <= 0 -> { rootLayout?.setBackgroundResource(R.drawable.bg_floating_timer_red) }
-                remaining in 1..10 -> {
-                    rootLayout?.setBackgroundResource(R.drawable.bg_floating_timer_red)
-                    if (PrefsHelper.isSoundAlertEnabled(this) && lastBeepSecond != remaining) {
-                        lastBeepSecond = remaining
-                        playAlertBeep()
-                    }
-                }
-                remaining in 55..60 -> {
-                    rootLayout?.setBackgroundResource(R.drawable.bg_floating_timer_red)
-                    if (PrefsHelper.isSoundAlertEnabled(this) && lastBeepSecond != remaining) {
-                        lastBeepSecond = remaining
-                        playAlertBeep()
-                    }
-                }
-                remaining <= 120 -> { rootLayout?.setBackgroundResource(R.drawable.bg_floating_timer_yellow) }
-                else -> { rootLayout?.setBackgroundResource(R.drawable.bg_floating_timer) }
-            }
+        val h = remaining / 3600
+        val m = (remaining % 3600) / 60
+        val s = remaining % 60
+        tvTimer?.text = String.format(java.util.Locale.US, "%02d:%02d:%02d", h, m, s)
+        tvTimer?.setTextColor(android.graphics.Color.WHITE)
+
+        val background = when {
+            remaining <= 10 || remaining in 55..60 -> R.drawable.bg_floating_timer_red
+            remaining <= 120 -> R.drawable.bg_floating_timer_yellow
+            else -> R.drawable.bg_floating_timer
+        }
+        rootLayout?.setBackgroundResource(background)
+    }
+
+    // Called only by beepTicker, so each second beeps once
+    private fun beepIfNeeded(remaining: Long) {
+        val isWarningTime = remaining in 1..10 || remaining in 55..60
+        if (isWarningTime && remaining != lastBeepSecond && PrefsHelper.isSoundAlertEnabled(this)) {
+            lastBeepSecond = remaining
+            playAlertBeep()
         }
     }
 
@@ -460,7 +460,7 @@ class FloatingTimerService : Service() {
                 if (toneGenerator == null) {
                     toneGenerator = ToneGenerator(AudioManager.STREAM_ALARM, 100)
                 }
-                toneGenerator?.startTone(ToneGenerator.TONE_CDMA_HIGH_PBX_L, 150)
+                toneGenerator?.startTone(ToneGenerator.TONE_DTMF_1, 200)
             } catch (e: Exception) {}
         }
     }
@@ -484,6 +484,7 @@ class FloatingTimerService : Service() {
     override fun onDestroy() {
         super.onDestroy()
         handler.removeCallbacks(visibilityChecker)
+        handler.removeCallbacks(beepTicker)
         connectivityManager.unregisterNetworkCallback(networkCallback)
         if (floatingView != null) windowManager.removeView(floatingView)
         if (statusBarGuard != null) windowManager.removeView(statusBarGuard)
