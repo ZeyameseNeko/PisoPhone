@@ -73,6 +73,6 @@ class DebugOwnerReceiver : BroadcastReceiver() {
         // 3. Finally, give up Device Owner itself.
         dpm.clearDeviceOwnerApp(context.packageName)
         com.projectserahpisorent.launcher.utils.KioskManager.syncHomeAlias(context)
-        Toast.makeText(context, "Device Owner released — app is now a normal app", Toast.LENGTH_LONG).show()
+        Toast.makeText(context, "Device Owner: Disabled", Toast.LENGTH_LONG).show()
     }
 }
