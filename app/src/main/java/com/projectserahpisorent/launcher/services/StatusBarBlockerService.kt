@@ -196,58 +196,10 @@ class StatusBarBlockerService : Service() {
     }
 
     private fun blockStatusBar() {
-        // Device Owner already disables the notification shade via setStatusBarDisabled(true).
-        // Skip the invisible top overlay so fullscreen apps/games (e.g. Mobile Legends) don't lose top-edge touches.
-        val dpm = getSystemService(Context.DEVICE_POLICY_SERVICE) as? android.app.admin.DevicePolicyManager
-        if (dpm?.isDeviceOwnerApp(packageName) == true) {
-            removeOverlay()
-            return
-        }
-
-        windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
-
-        // Keep the guard minimal: only the status bar plus a couple pixels
-        val smallExtra = (2 * resources.displayMetrics.density).toInt()
-        val guardHeight = getStatusBarHeight() + smallExtra
-        val params = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.MATCH_PARENT,
-            guardHeight,
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
-                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-            else
-                @Suppress("DEPRECATION")
-                WindowManager.LayoutParams.TYPE_PHONE,
-            // Do NOT include NOT_TOUCH_MODAL so the overlay receives and consumes touches
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                    WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
-                    WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
-            PixelFormat.TRANSLUCENT
-        )
-        params.gravity = Gravity.TOP or Gravity.START
-
-        if (overlayView == null) {
-            overlayView = View(this)
-            // Fully transparent — status bar icons still visible underneath
-            overlayView!!.setBackgroundColor(android.graphics.Color.TRANSPARENT)
-            overlayView!!.isClickable = true
-            // Consume all touch events to prevent gesture from reaching the status bar
-            overlayView!!.setOnTouchListener { _, _ -> true }
-
-            try {
-                windowManager?.addView(overlayView, params)
-                Log.d(TAG, "Overlay view added successfully")
-            } catch (e: Exception) {
-                Log.e(TAG, "Failed to add overlay: ${e.message}")
-                e.printStackTrace()
-            }
-        } else {
-            Log.d(TAG, "Overlay view already present — skipping add")
-            // Ensure it's touch-consuming in case it was recreated without listener
-            try {
-                overlayView!!.isClickable = true
-                overlayView!!.setOnTouchListener { _, _ -> true }
-            } catch (e: Exception) { }
-        }
+        // Device Owner already disables notification shade via setStatusBarDisabled(true).
+        // When not Device Owner, app runs as a normal app and does not block status bar pull-down.
+        removeOverlay()
+        stopSelf()
     }
 
     private fun getStatusBarHeight(): Int {

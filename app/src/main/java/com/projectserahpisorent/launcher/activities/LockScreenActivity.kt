@@ -96,13 +96,13 @@ class LockScreenActivity : AppCompatActivity() {
             } catch (e: Exception) {
                 Log.e("KIOSK", "Failed to disable status bar: ${e.message}")
             }
+            window.addFlags(
+                WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
+                        WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD
+            )
+            setImmersive()
         }
 
-        window.addFlags(
-            WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
-                    WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD
-        )
-        setImmersive()
         setContentView(R.layout.activity_lock_screen)
         bindViews()
 
@@ -137,10 +137,10 @@ class LockScreenActivity : AppCompatActivity() {
         val isAdminForInit = SessionManager.isAdminActive(this)
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M || android.provider.Settings.canDrawOverlays(this)) {
             startService(Intent(this, FloatingTimerService::class.java))
-            if (!isAdminForInit) {
+            if (isOwner && !isAdminForInit) {
                 startService(Intent(this, com.projectserahpisorent.launcher.services.StatusBarBlockerService::class.java))
             }
-            if (!hasUsageStatsPermission()) showUsageStatsDialog()
+            if (isOwner && !hasUsageStatsPermission()) showUsageStatsDialog()
         } else {
             val intent = Intent(
                 android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
@@ -276,9 +276,13 @@ class LockScreenActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         Log.d("LOCK", "onResume — isActive: ${SessionManager.isActive(this)}, isAdmin: ${SessionManager.isAdminActive(this)}")
-        setImmersive()
+        val dpm = getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
+        val isOwner = dpm.isDeviceOwnerApp(packageName)
+        if (isOwner) {
+            setImmersive()
+            sendBroadcast(Intent("com.projectserahpisorent.COLLAPSE_STATUS_BAR").setPackage(packageName))
+        }
         sendBroadcast(Intent("com.projectserahpisorent.HIDE_TIMER").setPackage(packageName))
-        sendBroadcast(Intent("com.projectserahpisorent.COLLAPSE_STATUS_BAR").setPackage(packageName))
 
         // Reset redirection guard to ensure we don't get stuck
         isRedirecting = false
@@ -286,9 +290,8 @@ class LockScreenActivity : AppCompatActivity() {
         // ── STEP 1: Always set lock task features first so admin permissions
         //   are applied regardless of whether we stay or leave.
         try {
-            val dpm = getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
             val admin = com.projectserahpisorent.launcher.receivers.AdminReceiver.getComponentName(this)
-            if (dpm.isDeviceOwnerApp(packageName) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            if (isOwner && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 if (SessionManager.isAdminActive(this)) {
                     val allFeatures = DevicePolicyManager.LOCK_TASK_FEATURE_HOME or
                             DevicePolicyManager.LOCK_TASK_FEATURE_OVERVIEW or
@@ -319,8 +322,10 @@ class LockScreenActivity : AppCompatActivity() {
             return
         }
 
-        // ── STEP 3: No active session — lock screen down.
-        try { startLockTask() } catch (e: Exception) {}
+        // ── STEP 3: No active session — lock screen down (only if Device Owner).
+        if (isOwner) {
+            try { startLockTask() } catch (e: Exception) {}
+        }
         showIdle()
         sessionJustExpired = false
     }
@@ -341,7 +346,12 @@ class LockScreenActivity : AppCompatActivity() {
     @Deprecated("Deprecated in Java")
     @Suppress("DEPRECATION")
     override fun onBackPressed() {
-        // Prevent users from bypassing the lock screen
+        val dpm = getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
+        if (dpm.isDeviceOwnerApp(packageName)) {
+            // Prevent users from bypassing the lock screen in Kiosk mode
+            return
+        }
+        super.onBackPressed()
     }
 
     private fun showIdle() {

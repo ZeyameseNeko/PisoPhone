@@ -2,9 +2,11 @@ package com.projectserahpisorent.launcher.utils
 
 import android.app.AlertDialog
 import android.content.Context
+import android.graphics.Color
 import android.text.InputFilter
 import android.view.LayoutInflater
 import android.view.View
+import android.view.animation.DecelerateInterpolator
 import android.widget.*
 import com.projectserahpisorent.launcher.R
 
@@ -21,7 +23,12 @@ object PinDialogHelper {
         val tvDesc = dialogView.findViewById<TextView>(R.id.tv_setup_pin_desc)
         val tvLabelCurrent = dialogView.findViewById<TextView>(R.id.tv_label_current_pin)
         val etCurrentPin = dialogView.findViewById<EditText>(R.id.et_current_pin)
-        val rgPinLength = dialogView.findViewById<RadioGroup>(R.id.rg_pin_length)
+
+        val containerSegment = dialogView.findViewById<FrameLayout>(R.id.container_segmented_control)
+        val viewIndicator = dialogView.findViewById<View>(R.id.view_segment_indicator)
+        val tvSegment4 = dialogView.findViewById<TextView>(R.id.tv_segment_4)
+        val tvSegment6 = dialogView.findViewById<TextView>(R.id.tv_segment_6)
+
         val etNewPin = dialogView.findViewById<EditText>(R.id.et_new_pin)
         val etConfirmPin = dialogView.findViewById<EditText>(R.id.et_confirm_pin)
         val tvError = dialogView.findViewById<TextView>(R.id.tv_pin_error)
@@ -55,13 +62,56 @@ object PinDialogHelper {
             if (etConfirmPin.text.length > len) etConfirmPin.setText(etConfirmPin.text.substring(0, len))
         }
 
-        updateLengthFilter(4)
+        val activeColor = Color.WHITE
+        val inactiveColor = Color.parseColor("#455A64")
 
-        rgPinLength.setOnCheckedChangeListener { _, checkedId ->
-            if (checkedId == R.id.rb_pin_4) {
-                updateLengthFilter(4)
+        fun updateSegmentUI(len: Int, animate: Boolean) {
+            val totalWidth = containerSegment.width - containerSegment.paddingLeft - containerSegment.paddingRight
+            if (totalWidth <= 0) return
+
+            val segmentWidth = totalWidth / 2.0f
+            val params = viewIndicator.layoutParams as FrameLayout.LayoutParams
+            if (params.width != segmentWidth.toInt()) {
+                params.width = segmentWidth.toInt()
+                viewIndicator.layoutParams = params
+            }
+
+            val targetX = if (len == 6) segmentWidth else 0f
+
+            if (animate) {
+                viewIndicator.animate()
+                    .translationX(targetX)
+                    .setDuration(250)
+                    .setInterpolator(DecelerateInterpolator())
+                    .start()
             } else {
-                updateLengthFilter(6)
+                viewIndicator.translationX = targetX
+            }
+
+            if (len == 4) {
+                tvSegment4.setTextColor(activeColor)
+                tvSegment6.setTextColor(inactiveColor)
+            } else {
+                tvSegment4.setTextColor(inactiveColor)
+                tvSegment6.setTextColor(activeColor)
+            }
+
+            updateLengthFilter(len)
+        }
+
+        containerSegment.post {
+            updateSegmentUI(4, animate = false)
+        }
+
+        tvSegment4.setOnClickListener {
+            if (selectedLength != 4) {
+                updateSegmentUI(4, animate = true)
+            }
+        }
+
+        tvSegment6.setOnClickListener {
+            if (selectedLength != 6) {
+                updateSegmentUI(6, animate = true)
             }
         }
 

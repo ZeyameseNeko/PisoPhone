@@ -1,0 +1,342 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Place this file at: app/src/main/res/layout-sw600dp-land/activity_admin.xml
+    (create the "layout-sw600dp-land" folder — it only applies on tablets held in landscape;
+    phones always use the normal layout-land you already have do not need, since phones stay
+    portrait-locked by OrientationHelper).
+
+    Same view IDs as the portrait activity_admin.xml, so AdminActivity.kt needs NO code changes —
+    Android automatically picks this file instead when the tablet is in landscape.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg_dark"
+    android:orientation="horizontal">
+
+    <!-- ===== LEFT SIDEBAR: header + tabs stacked vertically ===== -->
+    <LinearLayout
+        android:layout_width="220dp"
+        android:layout_height="match_parent"
+        android:background="@color/bg_card"
+        android:orientation="vertical">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:padding="20dp"
+            android:text="Admin Panel"
+            android:textColor="@color/brand_primary"
+            android:textSize="17sp"
+            android:textStyle="bold"
+            android:letterSpacing="0.08" />
+
+        <TextView android:id="@+id/tv_admin_header_business"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingHorizontal="20dp"
+            android:paddingBottom="16dp"
+            android:text="IAN CP RENT"
+            android:textColor="@color/text_secondary"
+            android:textSize="12sp" />
+
+        <View android:layout_width="match_parent" android:layout_height="1dp"
+            android:background="@color/bg_card_border"/>
+
+        <TextView android:id="@+id/tab_earnings"
+            android:layout_width="match_parent" android:layout_height="52dp"
+            android:gravity="center_vertical" android:paddingHorizontal="20dp"
+            android:text="Earnings" android:textColor="@color/brand_primary"
+            android:textSize="14sp" android:textStyle="bold" />
+        <TextView android:id="@+id/tab_apps"
+            android:layout_width="match_parent" android:layout_height="52dp"
+            android:gravity="center_vertical" android:paddingHorizontal="20dp"
+            android:text="Apps" android:textColor="@color/text_secondary"
+            android:textSize="14sp" android:textStyle="bold" />
+        <TextView android:id="@+id/tab_settings"
+            android:layout_width="match_parent" android:layout_height="52dp"
+            android:gravity="center_vertical" android:paddingHorizontal="20dp"
+            android:text="Settings" android:textColor="@color/text_secondary"
+            android:textSize="14sp" android:textStyle="bold" />
+
+        <View android:layout_width="0dp" android:layout_height="0dp" android:layout_weight="1"/>
+
+        <ImageButton
+            android:id="@+id/btn_admin_home"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_margin="16dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:src="@android:drawable/ic_menu_revert"
+            android:tint="@color/brand_primary"
+            android:contentDescription="Return Home" />
+    </LinearLayout>
+
+    <View android:layout_width="1dp" android:layout_height="match_parent"
+        android:background="@color/bg_card_border"/>
+
+    <!-- ===== RIGHT CONTENT: same three panels, now full remaining width ===== -->
+    <FrameLayout
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1">
+
+        <!-- ===== EARNINGS PANEL ===== -->
+        <LinearLayout
+            android:id="@+id/panel_earnings"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:padding="24dp"
+            android:background="#FFFFFF">
+
+            <!-- Stats grid — 4 across now that there's width to spare -->
+            <GridLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:columnCount="4"
+                android:rowCount="1"
+                android:layout_marginBottom="20dp">
+
+                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+                    android:layout_columnWeight="1" android:layout_margin="6dp"
+                    android:background="@drawable/bg_card_dark" android:orientation="vertical"
+                    android:padding="16dp">
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:text="TODAY" android:textColor="@color/text_tertiary"
+                        android:textSize="10sp" android:letterSpacing="0.12"/>
+                    <TextView android:id="@+id/tv_today_amount"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:text="₱0" android:textColor="@color/brand_primary"
+                        android:textSize="28sp" android:textStyle="bold"/>
+                    <TextView android:id="@+id/tv_today_count"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:text="0 sessions" android:textColor="@color/text_secondary" android:textSize="12sp"/>
+                </LinearLayout>
+
+                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+                    android:layout_columnWeight="1" android:layout_margin="6dp"
+                    android:background="@drawable/bg_card_dark" android:orientation="vertical"
+                    android:padding="16dp">
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:text="THIS WEEK" android:textColor="@color/text_tertiary"
+                        android:textSize="10sp" android:letterSpacing="0.12"/>
+                    <TextView android:id="@+id/tv_week_amount"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:text="₱0" android:textColor="@color/brand_primary"
+                        android:textSize="28sp" android:textStyle="bold"/>
+                    <TextView android:id="@+id/tv_week_count"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:text="0 sessions" android:textColor="@color/text_secondary" android:textSize="12sp"/>
+                </LinearLayout>
+
+                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+                    android:layout_columnWeight="1" android:layout_margin="6dp"
+                    android:background="@drawable/bg_card_dark" android:orientation="vertical"
+                    android:padding="16dp">
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:text="THIS MONTH" android:textColor="@color/text_tertiary"
+                        android:textSize="10sp" android:letterSpacing="0.12"/>
+                    <TextView android:id="@+id/tv_month_amount"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:text="₱0" android:textColor="@color/brand_primary"
+                        android:textSize="28sp" android:textStyle="bold"/>
+                    <TextView android:id="@+id/tv_month_count"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:text="0 sessions" android:textColor="@color/text_secondary" android:textSize="12sp"/>
+                </LinearLayout>
+
+                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+                    android:layout_columnWeight="1" android:layout_margin="6dp"
+                    android:background="@drawable/bg_card_dark" android:orientation="vertical"
+                    android:padding="16dp">
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:text="ALL TIME" android:textColor="@color/text_tertiary"
+                        android:textSize="10sp" android:letterSpacing="0.12"/>
+                    <TextView android:id="@+id/tv_alltime_amount"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:text="₱0" android:textColor="@color/brand_primary"
+                        android:textSize="28sp" android:textStyle="bold"/>
+                    <TextView android:id="@+id/tv_alltime_count"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:text="0 sessions" android:textColor="@color/text_secondary" android:textSize="12sp"/>
+                </LinearLayout>
+            </GridLayout>
+
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="RECENT TRANSACTIONS"
+                android:textColor="@color/text_tertiary" android:textSize="10sp"
+                android:letterSpacing="0.12" android:layout_marginBottom="8dp"/>
+
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1">
+
+                <TextView android:id="@+id/tv_no_transactions"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:gravity="center"
+                    android:paddingHorizontal="24dp"
+                    android:text="No transactions yet. Insert a coin to record your first sale."
+                    android:textColor="@color/text_secondary" android:textSize="13sp"
+                    android:visibility="gone"/>
+
+                <ListView android:id="@+id/list_transactions"
+                    android:layout_width="match_parent" android:layout_height="match_parent"
+                    android:divider="@color/bg_card_border" android:dividerHeight="1dp"
+                    android:scrollbars="vertical" />
+            </FrameLayout>
+
+            <Button android:id="@+id/btn_clear_data"
+                android:layout_width="260dp" android:layout_height="44dp"
+                android:layout_gravity="end"
+                android:layout_marginTop="16dp"
+                android:background="@drawable/bg_btn_danger"
+                android:text="Delete"
+                android:textColor="@color/red_400"
+                android:textSize="14sp" />
+        </LinearLayout>
+
+        <!-- ===== APPS PANEL ===== -->
+        <LinearLayout
+            android:id="@+id/panel_apps"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:background="#FFFFFF"
+            android:visibility="gone">
+
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="Select apps for customers"
+                android:textColor="@color/text_secondary" android:textSize="13sp"
+                android:padding="24dp"/>
+
+            <ListView android:id="@+id/list_apps"
+                android:layout_width="match_parent" android:layout_height="0dp"
+                android:layout_weight="1"
+                android:divider="@color/bg_card_border" android:dividerHeight="1dp" />
+
+            <Button android:id="@+id/btn_save_apps"
+                android:layout_width="320dp" android:layout_height="52dp"
+                android:layout_gravity="end"
+                android:layout_margin="24dp"
+                android:background="@drawable/bg_btn_amber"
+                android:text="SAVE APP SELECTION"
+                android:textColor="#FFFFFF"
+                android:textStyle="bold"
+                android:textSize="15sp" />
+        </LinearLayout>
+
+        <!-- ===== SETTINGS PANEL ===== -->
+        <ScrollView
+            android:id="@+id/panel_settings"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:padding="24dp"
+            android:background="#FFFFFF"
+            android:visibility="gone">
+            <LinearLayout
+                android:layout_width="600dp"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="Business name"
+                    android:textColor="@color/text_tertiary" android:textSize="11sp"
+                    android:letterSpacing="0.10" android:layout_marginBottom="4dp"/>
+                <EditText android:id="@+id/et_business_name"
+                    android:layout_width="match_parent" android:layout_height="48dp"
+                    android:background="@drawable/bg_input" android:padding="12dp"
+                    android:textColor="@color/text_primary" android:textSize="14sp"
+                    android:inputType="textCapWords" android:layout_marginBottom="16dp"/>
+
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="Router IP address"
+                    android:textColor="@color/text_tertiary" android:textSize="11sp"
+                    android:letterSpacing="0.10" android:layout_marginBottom="4dp"/>
+                <EditText android:id="@+id/et_router_ip"
+                    android:layout_width="match_parent" android:layout_height="48dp"
+                    android:background="@drawable/bg_input" android:padding="12dp"
+                    android:textColor="@color/text_primary" android:textSize="14sp"
+                    android:inputType="textNoSuggestions" android:layout_marginBottom="16dp"/>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:layout_marginBottom="16dp">
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Sound alert at 1 minute"
+                        android:textColor="@color/text_primary"
+                        android:textSize="14sp" />
+                    <androidx.appcompat.widget.SwitchCompat
+                        android:id="@+id/switch_sound_alert"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" />
+                </LinearLayout>
+
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="RATES (tap to edit)"
+                    android:textColor="@color/text_tertiary" android:textSize="11sp"
+                    android:letterSpacing="0.10" android:layout_marginBottom="4dp"/>
+                <TextView android:id="@+id/tv_rates_summary"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:background="@drawable/bg_input" android:padding="12dp"
+                    android:textColor="@color/amber_400" android:textSize="13sp"
+                    android:layout_marginBottom="16dp"/>
+
+                <Button android:id="@+id/btn_save"
+                    android:layout_width="match_parent" android:layout_height="52dp"
+                    android:background="@drawable/bg_btn_amber"
+                    android:text="Save Settings"
+                    android:textColor="#FFFFFF"
+                    android:textStyle="bold"
+                    android:textSize="15sp"
+                    android:layout_marginBottom="12dp"/>
+
+                <Button android:id="@+id/btn_change_pin"
+                    android:layout_width="match_parent" android:layout_height="52dp"
+                    android:background="@drawable/bg_btn_outline"
+                    android:text="CHANGE ADMIN PIN"
+                    android:textColor="@color/brand_primary"
+                    android:textStyle="bold"
+                    android:textSize="15sp"
+                    android:layout_marginBottom="12dp"/>
+
+                <Button android:id="@+id/btn_unlock_admin"
+                    android:layout_width="match_parent" android:layout_height="52dp"
+                    android:background="@drawable/bg_btn_amber"
+                    android:text="UNLOCK DEVICE (ADMIN MODE)"
+                    android:textColor="#FFFFFF"
+                    android:textStyle="bold"
+                    android:textSize="15sp"
+                    android:layout_marginBottom="12dp"/>
+
+                <Button android:id="@+id/btn_remove_admin"
+                    android:layout_width="match_parent" android:layout_height="52dp"
+                    android:background="@drawable/bg_btn_danger"
+                    android:text="REMOVE ADMIN ACCESS"
+                    android:textColor="@color/red_400"
+                    android:textStyle="bold"
+                    android:textSize="15sp"
+                    android:visibility="gone"
+                    android:layout_marginBottom="12dp"/>
+
+                <TextView android:id="@+id/tv_lockdown_status"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="Blocking shade requires ADB Device Owner."
+                    android:textColor="@color/text_tertiary" android:textSize="11sp"
+                    android:gravity="center" android:layout_gravity="center_horizontal"
+                    android:layout_marginBottom="24dp"/>
+
+            </LinearLayout>
+        </ScrollView>
+
+    </FrameLayout>
+
+</LinearLayout>

@@ -18,6 +18,7 @@ import com.projectserahpisorent.launcher.db.AppDatabase
 import com.projectserahpisorent.launcher.services.SessionManager
 import com.projectserahpisorent.launcher.utils.LockdownHelper
 import com.projectserahpisorent.launcher.utils.PrefsHelper
+import com.projectserahpisorent.launcher.utils.OrientationHelper
 import kotlinx.coroutines.*
 import java.text.SimpleDateFormat
 import java.util.*
@@ -71,6 +72,7 @@ class AdminActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        OrientationHelper.applyAdaptiveOrientation(this)
         // Initialize layout first to avoid black screen background
         setContentView(R.layout.activity_admin)
 
