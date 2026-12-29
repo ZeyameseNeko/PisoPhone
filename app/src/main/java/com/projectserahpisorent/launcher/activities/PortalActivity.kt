@@ -5,13 +5,14 @@ import android.content.Context
 import android.content.Intent
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
-import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Button
+import android.widget.TextView
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.addCallback
 import com.projectserahpisorent.launcher.R
@@ -29,56 +30,72 @@ class PortalActivity : AppCompatActivity() {
     private val coins = CoinSession()
     private val handler = android.os.Handler(android.os.Looper.getMainLooper())
 
-    // While the Insert Coin popup is visible: COIN|peso|seconds. Otherwise the dashboard timer.
+    // One reading of the portal page: coin popup, dashboard timer and unconverted peso balance.
     private val SCRAPER_JS = """
         (function() {
             var t = document.body ? document.body.innerText : '';
+            function secs(m) { return m ? (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]) : -1; }
             var coin = t.match(/(\d+(?:\.\d+)?)\s*Inserted\s+Coin/i);
-            if (coin) {
-                var d = t.match(/Duration\s*:\s*(\d{1,3}):(\d{2}):(\d{2})/);
-                var secs = d ? (+d[1]) * 3600 + (+d[2]) * 60 + (+d[3]) : 0;
-                return 'COIN|' + Math.round(parseFloat(coin[1])) + '|' + secs;
-            }
-            var time = t.match(/(\d{1,3}):(\d{2}):(\d{2})\s*Current\s+Duration/i);
-            if (time) return 'TIME|' + ((+time[1]) * 3600 + (+time[2]) * 60 + (+time[3]));
-            return 'NONE';
+            var added = secs(t.match(/Duration\s*:\s*(\d{1,3}):(\d{2}):(\d{2})/));
+            var time = secs(t.match(/(\d{1,3}):(\d{2}):(\d{2})\s*Current\s+Duration/i));
+            var bal = t.match(/([\d,]+\.\d{2})\s*Points\s*:/i);
+            var st = t.match(/Status\s*:\s*([A-Za-z]+)/i);
+            return [coin ? Math.round(parseFloat(coin[1])) : -1, added, time,
+                    bal ? Math.ceil(parseFloat(bal[1].replace(/,/g, ''))) : 0,
+                    st ? st[1] : ''].join('|');
         })();
     """.trimIndent()
+
+    private data class Page(
+        val popupPeso: Int, val popupSeconds: Long, val timeSeconds: Long,
+        val balance: Int, val paused: Boolean
+    ) {
+        val popupOpen get() = popupPeso >= 0
+        /** The router shows time and no money is still waiting to be converted. */
+        val confirmed get() = !popupOpen && timeSeconds > 0 && balance == 0
+    }
+
+    private fun parse(result: String): Page {
+        val p = result.trim('"').split("|")
+        if (p.size != 5) return Page(-1, -1, -1, 0, false)
+        return Page(
+            p[0].toIntOrNull() ?: -1, p[1].toLongOrNull() ?: -1L, p[2].toLongOrNull() ?: -1L,
+            p[3].toIntOrNull() ?: 0, p[4].startsWith("Pause", ignoreCase = true)
+        )
+    }
 
     private val scraperTask = object : Runnable {
         override fun run() {
             if (isExiting || isFinishing) return
             webView.evaluateJavascript(SCRAPER_JS) { result ->
-                if (!isExiting && !isFinishing) handleScraperOutput(result.trim('"'))
+                if (!isExiting && !isFinishing) handlePage(parse(result))
             }
             handler.postDelayed(this, 1000)
         }
     }
 
-    private fun handleScraperOutput(output: String) {
-        val parts = output.split("|")
-        if (parts[0] == "COIN" && parts.size == 3) {
-            coins.onPopup(parts[1].toIntOrNull() ?: 0, parts[2].toLongOrNull() ?: 0L)
+    /** Coins are only remembered here. Time is granted only when the router shows it. */
+    private fun handlePage(page: Page) {
+        if (page.popupOpen) {
+            coins.onPopup(page.popupPeso, page.popupSeconds.coerceAtLeast(0))
             return
         }
-        val sale = coins.onPopupGone()
-        if (sale != null) {
-            commit(sale)
-            return
-        }
-        // Don't trust the dashboard timer while coins are still waiting to be committed
-        val seconds = parts.getOrNull(1)?.toLongOrNull() ?: return
-        if (parts[0] != "TIME" || seconds <= 0 || coins.peso > 0) return
-        if (SessionManager.isActive(this)) SessionManager.updateRemaining(this, seconds)
-        else SessionManager.startSession(this, seconds, 0)
+        if (page.timeSeconds <= 0) return
+        applyRouterTime(page)
+        if (page.confirmed) coins.onPopupGone()?.let { log(it) }
     }
 
-    /** One popup = one log entry, with the total amount and time. */
-    private fun commit(sale: CoinSession.Sale) {
+    private fun applyRouterTime(page: Page) {
+        if (!SessionManager.isActive(this)) SessionManager.startSession(this, page.timeSeconds, 0)
+        SessionManager.syncFromRouter(this, page.timeSeconds, page.paused)
+    }
+
+    /** One popup = one log entry, written after the router has converted the coins. */
+    private fun log(sale: CoinSession.Sale) {
         val seconds = if (sale.seconds > 0) sale.seconds
                       else PrefsHelper.calculateSecondsFromPeso(this, sale.peso)
         Log.d("PORTAL", "Sale: ₱${sale.peso} for ${seconds}s")
-        SessionManager.startSession(this, seconds, sale.peso)
+        SessionManager.logTransaction(this, sale.peso, (seconds / 60).toInt())
     }
 
     // ─── Lifecycle ────────────────────────────────────────────────────────────
@@ -121,6 +138,8 @@ class PortalActivity : AppCompatActivity() {
     }
 
     private var isExiting = false
+    private var isChecking = false
+    private var notice: AlertDialog? = null
 
     // ─── Close / Back handler ─────────────────────────────────────────────────
     private fun handleExit() {
@@ -136,69 +155,61 @@ class PortalActivity : AppCompatActivity() {
             return
         }
 
-        isExiting = true
-        Log.d("PORTAL", "Starting exit sequence...")
+        if (isChecking) return
+        isChecking = true
 
-        handler.removeCallbacks(scraperTask)
-
-        // Read the popup one last time so a late coin is not lost, then commit
         webView.evaluateJavascript(SCRAPER_JS) { result ->
-            val parts = result.trim('"').split("|")
-            if (parts[0] == "COIN" && parts.size == 3) {
-                coins.onPopup(parts[1].toIntOrNull() ?: 0, parts[2].toLongOrNull() ?: 0L)
-            }
-            coins.finish()?.let { commit(it) }
+            isChecking = false
+            if (isExiting || isFinishing) return@evaluateJavascript
+            val page = parse(result)
+            if (page.popupOpen) coins.onPopup(page.popupPeso, page.popupSeconds.coerceAtLeast(0))
 
-            val seconds = if (parts[0] == "TIME") parts.getOrNull(1)?.toLongOrNull() ?: 0L else 0L
-            if (seconds > 0 && !SessionManager.isActive(this)) {
-                SessionManager.startSession(this, seconds, 0)
+            // Money is in the portal but the router has not turned it into time yet
+            val coinsInPopup = page.popupPeso > 0
+            val unconverted = page.balance > 0 && page.timeSeconds <= 0
+            if (coinsInPopup || unconverted) {
+                showConnectNotice(coinsInPopup, if (coinsInPopup) page.popupPeso else page.balance)
+                return@evaluateJavascript
             }
 
-            if (SessionManager.isActive(this) || SessionManager.isAdminActive(this)) {
-                unlockAndFinish()
-            } else {
-                startActivity(Intent(this, LockScreenActivity::class.java).apply {
-                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-                })
-                finish()
-            }
+            isExiting = true
+            handler.removeCallbacks(scraperTask)
+            if (page.timeSeconds > 0) applyRouterTime(page)
+            if (page.confirmed) coins.finish()?.let { log(it) }
+            leavePortal()
         }
     }
 
-    private fun unlockAndFinish() {
-        Log.d("PORTAL", "unlockAndFinish: Stopping scraper and going Home")
-        isExiting = true
-        handler.removeCallbacks(scraperTask)
-        
-        try {
-            webView.stopLoading()
-            webView.loadUrl("about:blank")
-        } catch (e: Exception) { }
+    private fun showConnectNotice(popupOpen: Boolean, peso: Int) {
+        if (notice?.isShowing == true) return
+        val view = layoutInflater.inflate(R.layout.dialog_portal_notice, null)
+        val steps = if (popupOpen) "1. Tap Done on the coin window.\n2. Tap Connect (or Extend)."
+                    else "Tap the Connect (or Extend) button on the portal."
+        view.findViewById<TextView>(R.id.tv_notice_message).text =
+            "Your ₱$peso is not time yet.\n$steps"
+        val dialog = AlertDialog.Builder(this).setView(view).setCancelable(false).create()
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+        view.findViewById<Button>(R.id.btn_notice_ok).setOnClickListener { dialog.dismiss() }
+        notice = dialog
+        dialog.show()
+    }
 
-        SessionManager.resumeIfNeeded(this)
-
-        // The most reliable way to go to the Home screen in Kiosk mode
-        val homeIntent = Intent(Intent.ACTION_MAIN).apply {
-            addCategory(Intent.CATEGORY_HOME)
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-        }
-        
-        try {
-            startActivity(homeIntent)
-        } catch (e: Exception) {
-            Log.e("PORTAL", "Failed to start Home intent: ${e.message}")
-            // Fallback to explicit start
-            startActivity(Intent(this, LauncherActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
-            })
-        }
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            try { stopLockTask() } catch (e: Exception) { }
-            finishAndRemoveTask()
-        } else {
+    private fun leavePortal() {
+        if (SessionManager.isAdminActive(this)) {
             finish()
+            return
         }
+        // One direct screen change. Kiosk (lock task) mode stays on.
+        val next = if (SessionManager.isActive(this)) {
+            SessionManager.resumeIfNeeded(this)
+            LauncherActivity::class.java
+        } else {
+            LockScreenActivity::class.java
+        }
+        startActivity(Intent(this, next).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+        })
+        finish()
     }
 
     override fun onResume() {
@@ -212,8 +223,7 @@ class PortalActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         handler.removeCallbacks(scraperTask)
-        // If Android or another screen closes the portal, keep the coins already counted
-        coins.finish()?.let { commit(it) }
+        notice?.dismiss()
         RouterSync.portalOpen = false
         try { sendBroadcast(Intent("com.projectserahpisorent.PORTAL_CLOSED")) } catch (e: Exception) { }
         super.onDestroy()

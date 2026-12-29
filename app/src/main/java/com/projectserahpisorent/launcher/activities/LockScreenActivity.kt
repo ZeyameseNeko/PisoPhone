@@ -407,6 +407,8 @@ class LockScreenActivity : AppCompatActivity() {
     private fun onSessionGranted(seconds: Long) {
         isConnecting = false
         val isAdmin = SessionManager.isAdminActive(this)
+        // The portal is on top: it moves to the home screen itself when the user closes it
+        if (!isAdmin && com.projectserahpisorent.launcher.services.RouterSync.portalOpen) return
         progressConnecting.visibility = View.GONE
         tvConnecting.visibility = View.GONE
         btnCancelConnection.visibility = View.GONE

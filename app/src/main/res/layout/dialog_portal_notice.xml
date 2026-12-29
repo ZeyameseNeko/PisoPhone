@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:background="@drawable/bg_control_card"
+    android:padding="24dp">
+
+    <TextView
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:gravity="center" android:text="Connect first"
+        android:textColor="@color/text_primary" android:textSize="20sp" android:textStyle="bold" />
+
+    <TextView
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="6dp" android:gravity="center"
+        android:text="Don’t close the portal yet."
+        android:textColor="@color/text_tertiary" android:textSize="13sp" />
+
+    <TextView android:id="@+id/tv_notice_message"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="16dp" android:layout_marginBottom="6dp"
+        android:background="@drawable/bg_input" android:padding="14dp"
+        android:lineSpacingExtra="6dp"
+        android:textColor="@color/text_primary" android:textSize="14sp" />
+
+    <Button android:id="@+id/btn_notice_ok"
+        android:layout_width="match_parent" android:layout_height="48dp"
+        android:layout_marginTop="10dp" android:background="@drawable/bg_btn_amber"
+        android:text="OK, got it" android:textColor="#FFFFFF" android:textStyle="bold" />
+</LinearLayout>
