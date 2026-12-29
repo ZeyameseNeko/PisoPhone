@@ -37,17 +37,19 @@ class AdminActivity : AppCompatActivity() {
     private lateinit var tvAllTimeAmount: TextView
     private lateinit var tvAllTimeCount: TextView
     private lateinit var listTransactions: ListView
-    private lateinit var tvNoTransactions: TextView
+    private lateinit var earnings: EarningsSection
 
     // Apps views
     private lateinit var listApps: ListView
-    private val allApps = mutableListOf<Triple<String, String, Boolean>>()
+    private var allApps = listOf<Pair<String, String>>()
+    private val appRows = mutableListOf<Pair<String, String?>>()
+    private val selectedApps = mutableSetOf<String>()
+    private lateinit var controls: ControlsSection
     private var initialSelectedApps = setOf<String>()
 
     // Settings views
     private lateinit var etBusinessName: EditText
     private lateinit var etRouterIp: EditText
-    private lateinit var switchSoundAlert: androidx.appcompat.widget.SwitchCompat
     private lateinit var tvRatesSummary: TextView
     private lateinit var btnSave: Button
     private lateinit var btnChangePin: Button
@@ -59,12 +61,13 @@ class AdminActivity : AppCompatActivity() {
     // Lockdown buttons removed; admin mode toggles lockdown instead
     private lateinit var tvLockdownStatus: TextView
     private lateinit var btnAdminHome: ImageButton
-    private lateinit var tvHeaderBusinessName: TextView
 
     // Tab views
     private lateinit var tabEarnings: TextView
     private lateinit var tabApps: TextView
     private lateinit var tabSettings: TextView
+    private lateinit var tabControls: TextView
+    private lateinit var panelControls: View
     private lateinit var panelEarnings: View
     private lateinit var panelApps: View
     private lateinit var panelSettings: View
@@ -87,6 +90,12 @@ class AdminActivity : AppCompatActivity() {
         findViewById<View>(android.R.id.content).visibility = View.VISIBLE
 
         bindAllViews()
+        keepClearOfSystemBars()
+        earnings = EarningsSection(this, listTransactions, scope)
+        controls = ControlsSection(this)
+        onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() = controls.confirmLeave { finish() }
+        })
         setupTabs()
 
         loadEarnings()
@@ -135,11 +144,11 @@ class AdminActivity : AppCompatActivity() {
         tvAllTimeAmount = findViewById(R.id.tv_alltime_amount)
         tvAllTimeCount  = findViewById(R.id.tv_alltime_count)
         listTransactions= findViewById(R.id.list_transactions)
-        tvNoTransactions= findViewById(R.id.tv_no_transactions)
+        tabControls     = findViewById(R.id.tab_controls)
+        panelControls   = findViewById(R.id.panel_controls)
         listApps        = findViewById(R.id.list_apps)
         etBusinessName  = findViewById(R.id.et_business_name)
         etRouterIp      = findViewById(R.id.et_router_ip)
-        switchSoundAlert = findViewById(R.id.switch_sound_alert)
         tvRatesSummary  = findViewById(R.id.tv_rates_summary)
         btnSave         = findViewById(R.id.btn_save)
         btnChangePin    = findViewById(R.id.btn_change_pin)
@@ -149,7 +158,6 @@ class AdminActivity : AppCompatActivity() {
         btnClearData    = findViewById(R.id.btn_clear_data)
         tvLockdownStatus = findViewById(R.id.tv_lockdown_status)
         btnAdminHome    = findViewById(R.id.btn_admin_home)
-        tvHeaderBusinessName = findViewById(R.id.tv_admin_header_business)
         tabEarnings     = findViewById(R.id.tab_earnings)
         tabApps         = findViewById(R.id.tab_apps)
         tabSettings     = findViewById(R.id.tab_settings)
@@ -164,16 +172,30 @@ class AdminActivity : AppCompatActivity() {
         btnSaveApps.setOnClickListener    { saveSelectedApps() }
         btnClearData.setOnClickListener   { confirmClearData() }
         tvRatesSummary.setOnClickListener { showRatesDialog() }
-        btnAdminHome.setOnClickListener   { finish() }
+        btnAdminHome.setOnClickListener   { controls.confirmLeave { finish() } }
+    }
+
+    /** Stops the bottom buttons from sitting under the phone's navigation bar. */
+    private fun keepClearOfSystemBars() {
+        val root = findViewById<ViewGroup>(android.R.id.content).getChildAt(0)
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
+            val bars = insets.getInsets(
+                androidx.core.view.WindowInsetsCompat.Type.systemBars() or
+                        androidx.core.view.WindowInsetsCompat.Type.displayCutout()
+            )
+            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            insets
+        }
     }
 
     // ── Tabs ──────────────────────────────────────────────────────────────────
 
     private fun setupTabs() {
         showTab(0)
-        tabEarnings.setOnClickListener { showTab(0) }
-        tabApps.setOnClickListener     { showTab(1) }
-        tabSettings.setOnClickListener { showTab(2) }
+        tabEarnings.setOnClickListener { controls.confirmLeave { showTab(0) } }
+        tabApps.setOnClickListener { controls.confirmLeave { showTab(1) } }
+        tabSettings.setOnClickListener { controls.confirmLeave { showTab(2) } }
+        tabControls.setOnClickListener { showTab(3) }
     }
 
     private fun showTab(idx: Int) {
@@ -185,6 +207,8 @@ class AdminActivity : AppCompatActivity() {
         tabEarnings.setTextColor(if (idx == 0) on else off)
         tabApps.setTextColor    (if (idx == 1) on else off)
         tabSettings.setTextColor(if (idx == 2) on else off)
+        panelControls.visibility = if (idx == 3) View.VISIBLE else View.GONE
+        tabControls.setTextColor(if (idx == 3) on else off)
         if (idx == 0) loadEarnings()
     }
 
@@ -193,9 +217,12 @@ class AdminActivity : AppCompatActivity() {
     private fun loadEarnings() {
         scope.launch {
             val dao = AppDatabase.get(this@AdminActivity).transactionDao()
+            dao.deleteDemo()
             val now = System.currentTimeMillis()
             val todayStart = startOfDay(now)
-            val weekStart  = startOfDay(now) - 6L * 86400000L
+            val weekStart  = com.projectserahpisorent.launcher.utils.EarningsPeriod.range(
+                com.projectserahpisorent.launcher.utils.EarningsPeriod.Type.WEEK,
+                java.time.LocalDate.now()).first
             val monthStart = startOfMonth(now)
 
             val todayAmt  = withContext(Dispatchers.IO) { dao.sumBetween(todayStart, now) }
@@ -206,7 +233,6 @@ class AdminActivity : AppCompatActivity() {
             val monthCnt  = withContext(Dispatchers.IO) { dao.countBetween(monthStart, now) }
             val allAmt    = withContext(Dispatchers.IO) { dao.sumBetween(0L, now) }
             val allCnt    = withContext(Dispatchers.IO) { dao.countBetween(0L, now) }
-            val txList    = withContext(Dispatchers.IO) { dao.getAll() }
 
             tvTodayAmount.setTextColor(resources.getColor(R.color.brand_primary, theme))
             tvWeekAmount.setTextColor(resources.getColor(R.color.brand_primary, theme))
@@ -222,179 +248,98 @@ class AdminActivity : AppCompatActivity() {
             tvAllTimeAmount.text = "₱$allAmt"
             tvAllTimeCount.text  = formatSessionCount(allCnt)
 
-            if (txList.isEmpty()) {
-                tvNoTransactions.visibility = View.VISIBLE
-                listTransactions.visibility = View.GONE
-            } else {
-                tvNoTransactions.visibility = View.GONE
-                listTransactions.visibility = View.VISIBLE
-                val sdf = SimpleDateFormat("MMM d  h:mm a", Locale.getDefault())
-                val labels = txList.map {
-                    "₱${it.amountPeso}  •  ${it.durationMinutes}min  •  ${sdf.format(Date(it.timestamp))}"
-                }
-                listTransactions.adapter = ArrayAdapter(
-                    this@AdminActivity,
-                    R.layout.item_transaction,
-                    R.id.tv_tx_label,
-                    labels
-                )
-            }
+            earnings.load()
         }
     }
 
     // ── Apps tab ──────────────────────────────────────────────────────────────
 
     private fun loadAppsTab() {
-        val pm      = packageManager
-        val allowed = PrefsHelper.getAllowedApps(this).toSet()
+        val pm = packageManager
+        selectedApps.clear()
+        selectedApps.addAll(PrefsHelper.getAllowedApps(this))
+        initialSelectedApps = selectedApps.toSet()
 
-        // Query for ALL apps that have a launch intent
-        val allInstalled = pm.getInstalledApplications(PackageManager.GET_META_DATA)
+        // Every app with a launch icon, except our own
+        allApps = pm.getInstalledApplications(PackageManager.GET_META_DATA)
+            .filter { it.packageName != packageName && pm.getLaunchIntentForPackage(it.packageName) != null }
+            .map { pm.getApplicationLabel(it).toString() to it.packageName }
+            .sortedBy { it.first.lowercase() }
 
-        val allowedList = mutableListOf<Triple<String, String, Boolean>>()
-        val blockedList = mutableListOf<Triple<String, String, Boolean>>()
-
-        allInstalled
-            .filter { it.packageName != packageName } // Hide our own app
-            .forEach { appInfo ->
-                val launchIntent = pm.getLaunchIntentForPackage(appInfo.packageName)
-                if (launchIntent != null) {
-                    val label = pm.getApplicationLabel(appInfo).toString()
-                    val pkg = appInfo.packageName
-                    val isAllowed = pkg in allowed
-                    val item = Triple(label, pkg, isAllowed)
-
-                    if (isAllowed) allowedList.add(item)
-                    else blockedList.add(item)
-                }
-            }
-
-        allowedList.sortBy { it.first.lowercase() }
-        blockedList.sortBy { it.first.lowercase() }
-
-        allApps.clear()
-        if (allowedList.isNotEmpty()) {
-            allApps.add(Triple("DIVIDER", "ALLOWED APPS", true))
-            allApps.addAll(allowedList)
+        findViewById<EditText>(R.id.et_search_apps).addTextChangedListener(object : android.text.TextWatcher {
+            override fun afterTextChanged(e: android.text.Editable?) = refreshAppList()
+            override fun beforeTextChanged(t: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun onTextChanged(t: CharSequence?, a: Int, b: Int, c: Int) {}
+        })
+        listApps.setOnItemClickListener { _, _, position, _ ->
+            val pkg = appRows[position].second ?: return@setOnItemClickListener
+            if (!selectedApps.remove(pkg)) selectedApps.add(pkg)
+            // Rows stay where they are until saved, so nothing jumps under the finger
+            (listApps.adapter as BaseAdapter).notifyDataSetChanged()
+            updateAppSummary()
         }
-        if (blockedList.isNotEmpty()) {
-            allApps.add(Triple("DIVIDER", "OTHER APPS", false))
-            allApps.addAll(blockedList)
-        }
-
-        initialSelectedApps = allowed
-
         refreshAppList()
-        updateSaveButtonState()
-
-        listApps.setOnItemClickListener { _, _, _, _ ->
-            (listApps.adapter as? ArrayAdapter<*>)?.notifyDataSetChanged()
-            updateSaveButtonState()
-        }
     }
 
-    private fun updateSaveButtonState() {
-        val currentSelected = mutableSetOf<String>()
-        for (i in 0 until allApps.size) {
-            if (allApps[i].first != "DIVIDER" && listApps.isItemChecked(i)) {
-                currentSelected.add(allApps[i].second)
-            }
-        }
-
-        val hasChanges = currentSelected != initialSelectedApps
-        btnSaveApps.isEnabled = hasChanges
-        btnSaveApps.alpha = if (hasChanges) 1.0f else 0.5f
+    private fun updateAppSummary() {
+        val count = allApps.count { it.second in selectedApps }
+        findViewById<TextView>(R.id.tv_apps_count).text = "$count of ${allApps.size} apps allowed for renters"
+        val changed = selectedApps != initialSelectedApps
+        btnSaveApps.isEnabled = changed
+        btnSaveApps.alpha = if (changed) 1.0f else 0.4f
     }
 
+    /** Rows are (title, package). A null package is a section heading. */
     private fun refreshAppList() {
-        val adapter = object : ArrayAdapter<Triple<String, String, Boolean>>(
-            this,
-            R.layout.item_app_admin,
-            allApps
-        ) {
-            override fun getItemViewType(position: Int): Int {
-                return if (allApps[position].first == "DIVIDER") 1 else 0
-            }
+        val query = findViewById<EditText>(R.id.et_search_apps).text.toString().trim()
+        val (allowed, others) = allApps
+            .filter { it.first.contains(query, ignoreCase = true) }
+            .partition { it.second in initialSelectedApps }
+        appRows.clear()
+        if (allowed.isNotEmpty()) { appRows.add("ALLOWED APPS" to null); appRows.addAll(allowed) }
+        if (others.isNotEmpty()) { appRows.add("OTHER APPS" to null); appRows.addAll(others) }
 
-            override fun getViewTypeCount(): Int = 2
-
-            override fun isEnabled(position: Int): Boolean {
-                return allApps[position].first != "DIVIDER"
-            }
+        listApps.adapter = object : BaseAdapter() {
+            override fun getCount() = appRows.size
+            override fun getItem(position: Int) = appRows[position]
+            override fun getItemId(position: Int) = position.toLong()
+            override fun getViewTypeCount() = 2
+            override fun getItemViewType(position: Int) = if (appRows[position].second == null) 1 else 0
+            override fun areAllItemsEnabled() = false
+            override fun isEnabled(position: Int) = appRows[position].second != null
 
             override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
-                val item = getItem(position)!!
-
-                if (item.first == "DIVIDER") {
-                    val dividerView = convertView ?: LayoutInflater.from(context).inflate(android.R.layout.simple_list_item_1, parent, false)
-                    val tv = dividerView.findViewById<TextView>(android.R.id.text1)
-                    tv.text = item.second
-                    tv.textSize = 12f
-                    tv.setTypeface(null, android.graphics.Typeface.BOLD)
-                    tv.setTextColor(resources.getColor(R.color.brand_primary, theme))
-                    dividerView.setBackgroundColor(Color.parseColor("#CFD8DC")) // Slightly darker gray divider
-                    dividerView.setPadding(40, 20, 40, 20)
-                    return dividerView
+                val (title, pkg) = appRows[position]
+                if (pkg == null) {
+                    val heading = convertView as? TextView ?: TextView(this@AdminActivity).apply {
+                        textSize = 12f
+                        setTypeface(null, android.graphics.Typeface.BOLD)
+                        setTextColor(getColor(R.color.brand_primary))
+                        setPadding(4, 24, 4, 8)
+                    }
+                    heading.text = title
+                    return heading
                 }
-
-                val view = convertView ?: LayoutInflater.from(context).inflate(R.layout.item_app_admin, parent, false)
-                val ivIcon = view.findViewById<ImageView>(R.id.iv_app_icon)
-                val tvName = view.findViewById<TextView>(R.id.tv_app_name)
-                val cb = view.findViewById<CheckBox>(R.id.cb_app)
-                val row = view.findViewById<LinearLayout>(R.id.row_layout)
-
-                tvName.text = item.first
-
-                // Set app icon
-                try {
-                    val icon = context.packageManager.getApplicationIcon(item.second)
-                    ivIcon.setImageDrawable(icon)
-                    ivIcon.visibility = View.VISIBLE
-                } catch (e: Exception) {
-                    ivIcon.visibility = View.GONE
-                }
-
-                val isChecked = listApps.isItemChecked(position)
-                cb.isChecked = isChecked
-
-                if (isChecked) {
-                    row.setBackgroundColor(Color.parseColor("#E1F5FE")) // Slightly softer blue for white background
-                    tvName.setTypeface(null, android.graphics.Typeface.BOLD)
-                } else {
-                    row.setBackgroundColor(Color.WHITE)
-                    tvName.setTypeface(null, android.graphics.Typeface.NORMAL)
-                }
-
+                val view = convertView ?: layoutInflater.inflate(R.layout.item_app_admin, parent, false)
+                view.findViewById<TextView>(R.id.tv_app_name).text = title
+                view.findViewById<ImageView>(R.id.iv_app_icon).setImageDrawable(
+                    try { packageManager.getApplicationIcon(pkg) } catch (e: Exception) { null }
+                )
+                view.findViewById<androidx.appcompat.widget.SwitchCompat>(R.id.cb_app).isChecked = pkg in selectedApps
                 return view
             }
         }
-
-        listApps.choiceMode = ListView.CHOICE_MODE_MULTIPLE
-        listApps.adapter = adapter
-
-        allApps.forEachIndexed { i, triple ->
-            if (triple.first != "DIVIDER") {
-                listApps.setItemChecked(i, triple.third)
-            }
-        }
+        updateAppSummary()
     }
 
     private fun saveSelectedApps() {
-        val selected = mutableListOf<String>()
-        for (i in 0 until allApps.size) {
-            if (allApps[i].first != "DIVIDER" && listApps.isItemChecked(i)) {
-                selected.add(allApps[i].second)
-            }
-        }
-
-        initialSelectedApps = selected.toSet()
-        PrefsHelper.setAllowedApps(this, selected)
+        PrefsHelper.setAllowedApps(this, selectedApps.toList())
+        initialSelectedApps = selectedApps.toSet()
 
         // Notify other components (launcher) to reload allowed apps immediately
         try { sendBroadcast(Intent("com.projectserahpisorent.ALLOWED_APPS_CHANGED")) } catch (e: Exception) { }
 
-        // Re-load to apply the new grouping and sorting locally
-        loadAppsTab()
+        refreshAppList()
         toast("App selection saved!")
     }
 
@@ -403,9 +348,7 @@ class AdminActivity : AppCompatActivity() {
     private fun loadSettingsTab() {
         val bizName = PrefsHelper.getBusinessName(this)
         etBusinessName.setText(bizName)
-        tvHeaderBusinessName.text = bizName
         etRouterIp.setText(PrefsHelper.getRouterIp(this))
-        switchSoundAlert.isChecked = PrefsHelper.isSoundAlertEnabled(this)
 
         val dpm = getSystemService(DEVICE_POLICY_SERVICE) as android.app.admin.DevicePolicyManager
         if (dpm.isDeviceOwnerApp(packageName)) {
@@ -431,7 +374,6 @@ class AdminActivity : AppCompatActivity() {
     private fun saveSettings() {
         PrefsHelper.setBusinessName(this, etBusinessName.text.toString().trim().ifBlank { "IAN CP RENT" })
         PrefsHelper.setRouterIp(this, etRouterIp.text.toString().trim().ifBlank { "10.0.0.1" })
-        PrefsHelper.setSoundAlertEnabled(this, switchSoundAlert.isChecked)
         loadSettingsTab() // refresh the header and fields
         toast("Settings saved!")
     }
@@ -498,8 +440,8 @@ class AdminActivity : AppCompatActivity() {
 
     private fun refreshRatesSummary() {
         tvRatesSummary.text = PrefsHelper.getRates(this)
-            .joinToString("  |  ") { "₱${it.first} = ${it.second}min" } + "\n(tap to edit)"
-        tvRatesSummary.setTextColor(resources.getColor(R.color.brand_primary, theme))
+            .joinToString("   |   ") { "₱${it.first} = ${it.second}min" }
+        tvRatesSummary.setTextColor(resources.getColor(R.color.text_primary, theme))
     }
 
     // ── Dialogs ───────────────────────────────────────────────────────────────
@@ -596,9 +538,7 @@ class AdminActivity : AppCompatActivity() {
             actionText = "DELETE ALL"
         ) {
             scope.launch {
-                withContext(Dispatchers.IO) {
-                    AppDatabase.get(this@AdminActivity).transactionDao().deleteAll()
-                }
+                AppDatabase.get(this@AdminActivity).transactionDao().deleteAll()
                 loadEarnings()
                 toast("All data cleared")
             }

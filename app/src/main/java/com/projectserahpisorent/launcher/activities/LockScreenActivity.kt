@@ -122,6 +122,7 @@ class LockScreenActivity : AppCompatActivity() {
 
         OrientationHelper.applyAdaptiveOrientation(this)
         setContentView(R.layout.activity_lock_screen)
+        com.projectserahpisorent.launcher.utils.ScreenEdges.avoidCamera(this)
         adjustForOrientation()
         bindViews()
 

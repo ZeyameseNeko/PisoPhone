@@ -22,12 +22,6 @@
             android:textSize="17sp"
             android:textStyle="bold"
             android:letterSpacing="0.08" />
-        <TextView android:id="@+id/tv_admin_header_business"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="IAN CP RENT"
-            android:textColor="@color/text_secondary"
-            android:textSize="12sp" />
 
         <ImageButton
             android:id="@+id/btn_admin_home"
@@ -55,6 +49,12 @@
             android:layout_width="0dp" android:layout_height="match_parent"
             android:layout_weight="1" android:gravity="center"
             android:text="Apps" android:textColor="@color/text_secondary"
+            android:textSize="14sp" android:textStyle="bold" />
+        
+        <TextView android:id="@+id/tab_controls"
+            android:layout_width="0dp" android:layout_height="match_parent"
+            android:layout_weight="1" android:gravity="center"
+            android:text="Controls" android:textColor="@color/text_secondary"
             android:textSize="14sp" android:textStyle="bold" />
         <TextView android:id="@+id/tab_settings"
             android:layout_width="0dp" android:layout_height="match_parent"
@@ -151,25 +151,11 @@
             </LinearLayout>
         </GridLayout>
 
-        <!-- Transaction list header -->
-        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:text="RECENT TRANSACTIONS"
-            android:textColor="@color/text_tertiary" android:textSize="10sp"
-            android:letterSpacing="0.12" android:layout_marginBottom="8dp"/>
 
         <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1">
-
-            <TextView android:id="@+id/tv_no_transactions"
-                android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                android:gravity="center"
-                android:paddingHorizontal="24dp"
-                android:text="No transactions yet. Insert a coin to record your first sale."
-                android:textColor="@color/text_secondary" android:textSize="13sp"
-                android:visibility="gone"/>
 
             <ListView android:id="@+id/list_transactions"
                 android:layout_width="match_parent" android:layout_height="match_parent"
@@ -187,150 +173,17 @@
     </LinearLayout>
 
     <!-- ===== APPS PANEL ===== -->
-    <LinearLayout
-        android:id="@+id/panel_apps"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:orientation="vertical"
-        android:background="#FFFFFF"
-        android:visibility="gone">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:paddingHorizontal="16dp"
-            android:paddingTop="16dp">
-            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:text="Select apps for customers"
-                android:textColor="@color/text_secondary" android:textSize="13sp"
-                android:paddingBottom="12dp"/>
-        </LinearLayout>
-
-        <ListView android:id="@+id/list_apps"
-            android:layout_width="match_parent" android:layout_height="0dp"
-            android:layout_weight="1"
-            android:divider="@color/bg_card_border" android:dividerHeight="1dp" />
-
-        <Button android:id="@+id/btn_save_apps"
-            android:layout_width="match_parent" android:layout_height="52dp"
-            android:layout_margin="16dp"
-            android:background="@drawable/bg_btn_amber"
-            android:text="SAVE APP SELECTION"
-            android:textColor="#FFFFFF"
-            android:textStyle="bold"
-            android:textSize="15sp" />
-    </LinearLayout>
+    <include android:id="@+id/panel_apps" layout="@layout/section_apps" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:visibility="gone" />
 
     <!-- ===== SETTINGS PANEL ===== -->
-    <ScrollView
-        android:id="@+id/panel_settings"
+    <include android:id="@+id/panel_settings" layout="@layout/section_settings" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:visibility="gone" />
+
+    <include
+        android:id="@+id/panel_controls"
+        layout="@layout/section_controls"
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:padding="16dp"
-        android:background="#FFFFFF"
-        android:visibility="gone">
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:orientation="vertical">
+        android:layout_height="0dp" android:layout_weight="1"
+        android:visibility="gone" />
 
-            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:text="Business name"
-                android:textColor="@color/text_tertiary" android:textSize="11sp"
-                android:letterSpacing="0.10" android:layout_marginBottom="4dp"/>
-            <EditText android:id="@+id/et_business_name"
-                android:layout_width="match_parent" android:layout_height="48dp"
-                android:background="@drawable/bg_input" android:padding="12dp"
-                android:textColor="@color/text_primary" android:textSize="14sp"
-                android:inputType="textCapWords" android:layout_marginBottom="16dp"/>
-
-            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:text="Router IP address"
-                android:textColor="@color/text_tertiary" android:textSize="11sp"
-                android:letterSpacing="0.10" android:layout_marginBottom="4dp"/>
-            <EditText android:id="@+id/et_router_ip"
-                android:layout_width="match_parent" android:layout_height="48dp"
-                android:background="@drawable/bg_input" android:padding="12dp"
-                android:textColor="@color/text_primary" android:textSize="14sp"
-                android:inputType="textNoSuggestions" android:layout_marginBottom="16dp"/>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:layout_marginBottom="16dp">
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="Sound alert at 1 minute"
-                    android:textColor="@color/text_primary"
-                    android:textSize="14sp" />
-                <androidx.appcompat.widget.SwitchCompat
-                    android:id="@+id/switch_sound_alert"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content" />
-            </LinearLayout>
-
-            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:text="RATES (tap to edit)"
-                android:textColor="@color/text_tertiary" android:textSize="11sp"
-                android:letterSpacing="0.10" android:layout_marginBottom="4dp"/>
-            <TextView android:id="@+id/tv_rates_summary"
-                android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:background="@drawable/bg_input" android:padding="12dp"
-                android:textColor="@color/amber_400" android:textSize="13sp"
-                android:layout_marginBottom="16dp"/>
-
-            <Button android:id="@+id/btn_save"
-                android:layout_width="match_parent" android:layout_height="52dp"
-                android:background="@drawable/bg_btn_amber"
-                android:text="Save Settings"
-                android:textColor="#FFFFFF"
-                android:textStyle="bold"
-                android:textSize="15sp"
-                android:layout_marginBottom="12dp"/>
-
-            <Button android:id="@+id/btn_change_pin"
-                android:layout_width="match_parent" android:layout_height="52dp"
-                android:background="@drawable/bg_btn_outline"
-                android:text="CHANGE ADMIN PIN"
-                android:textColor="@color/brand_primary"
-                android:textStyle="bold"
-                android:textSize="15sp"
-                android:layout_marginBottom="12dp"/>
-
-            <Button android:id="@+id/btn_unlock_admin"
-                android:layout_width="match_parent" android:layout_height="52dp"
-                android:background="@drawable/bg_btn_amber"
-                android:text="UNLOCK DEVICE (ADMIN MODE)"
-                android:textColor="#FFFFFF"
-                android:textStyle="bold"
-                android:textSize="15sp"
-                android:layout_marginBottom="12dp"/>
-
-            <Button android:id="@+id/btn_remove_admin"
-                android:layout_width="match_parent" android:layout_height="52dp"
-                android:background="@drawable/bg_btn_danger"
-                android:text="REMOVE ADMIN ACCESS"
-                android:textColor="@color/red_400"
-                android:textStyle="bold"
-                android:textSize="15sp"
-                android:visibility="gone"
-                android:layout_marginBottom="12dp"/>
-
-            <!-- Removed Wi‑Fi, End Session, and explicit Lockdown buttons per request -->
-
-            <TextView android:id="@+id/tv_lockdown_status"
-                android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:text="Blocking shade requires ADB Device Owner."
-                android:textColor="@color/text_tertiary" android:textSize="11sp"
-                android:gravity="center" android:layout_gravity="center_horizontal"
-                android:layout_marginBottom="24dp"/>
-
-        </LinearLayout>
-    </ScrollView>
 
 </LinearLayout>

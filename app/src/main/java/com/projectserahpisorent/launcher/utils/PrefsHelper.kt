@@ -136,5 +136,18 @@ object PrefsHelper {
     fun getCurrentSessionRevenue(ctx: Context) = p(ctx).getInt(KEY_SESSION_REVENUE, 0)
     fun setCurrentSessionRevenue(ctx: Context, v: Int) = p(ctx).edit().putInt(KEY_SESSION_REVENUE, v).apply()
 
+    // Rental controls
+    fun getMaxVolume(ctx: Context) = p(ctx).getInt("max_volume", 100)
+    fun setMaxVolume(ctx: Context, max: Int) = p(ctx).edit().putInt("max_volume", max).apply()
+
+    fun isBlockInstalls(ctx: Context) = p(ctx).getBoolean("block_installs", true)
+    fun setBlockInstalls(ctx: Context, v: Boolean) = p(ctx).edit().putBoolean("block_installs", v).apply()
+
+    fun isBlockCamera(ctx: Context) = p(ctx).getBoolean("block_camera", false)
+    fun setBlockCamera(ctx: Context, v: Boolean) = p(ctx).edit().putBoolean("block_camera", v).apply()
+
+    fun isBlockScreenshot(ctx: Context) = p(ctx).getBoolean("block_screenshot", false)
+    fun setBlockScreenshot(ctx: Context, v: Boolean) = p(ctx).edit().putBoolean("block_screenshot", v).apply()
+
     private fun p(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 }

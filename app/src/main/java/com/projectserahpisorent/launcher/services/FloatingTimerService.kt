@@ -40,6 +40,7 @@ class FloatingTimerService : Service() {
     private var lastWarningTime = 0L
     private var lastBeepSecond = -1L
     private var toneGenerator: ToneGenerator? = null
+    private var routerSync: RouterSync? = null
 
     companion object {
         const val ACTION_HIDE_TIMER = "com.projectserahpisorent.HIDE_TIMER"
@@ -85,6 +86,7 @@ class FloatingTimerService : Service() {
 
             checkVisibility()
             collapseStatusBar()
+            com.projectserahpisorent.launcher.utils.DeviceControls.enforceVolume(this@FloatingTimerService)
             updateUI(remaining)
             handler.postDelayed(this, 500)
         }
@@ -185,6 +187,7 @@ class FloatingTimerService : Service() {
         updateUI(SessionManager.getRemainingSeconds(this))
         handler.post(visibilityChecker)
         handler.post(beepTicker)
+        routerSync = RouterSync(this).also { it.start() }
     }
 
     private fun checkVisibility() {
@@ -485,6 +488,7 @@ class FloatingTimerService : Service() {
         super.onDestroy()
         handler.removeCallbacks(visibilityChecker)
         handler.removeCallbacks(beepTicker)
+        routerSync?.stop()
         connectivityManager.unregisterNetworkCallback(networkCallback)
         if (floatingView != null) windowManager.removeView(floatingView)
         if (statusBarGuard != null) windowManager.removeView(statusBarGuard)

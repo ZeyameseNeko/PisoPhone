@@ -15,6 +15,8 @@ import android.widget.Button
 import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.addCallback
 import com.projectserahpisorent.launcher.R
+import com.projectserahpisorent.launcher.services.RouterSync
+import com.projectserahpisorent.launcher.utils.CoinSession
 import com.projectserahpisorent.launcher.services.SessionManager
 import com.projectserahpisorent.launcher.utils.PrefsHelper
 import com.projectserahpisorent.launcher.utils.OrientationHelper
@@ -24,139 +26,59 @@ class PortalActivity : AppCompatActivity() {
     private lateinit var webView: WebView
     private lateinit var btnClose: Button
 
-    private var lastScrapedPeso = 0.0
-    private var totalSessionPeso = 0 // Tracks the total money for THIS specific portal visit
-    private var totalSessionSeconds = 0L // Tracks total time for logging accurately
+    private val coins = CoinSession()
     private val handler = android.os.Handler(android.os.Looper.getMainLooper())
 
+    // While the Insert Coin popup is visible: COIN|peso|seconds. Otherwise the dashboard timer.
     private val SCRAPER_JS = """
         (function() {
-            /* PHASE 1 — Insert Coin modal peso value */
-            var modalSelectors = [
-                '.sweet-alert', '#insert-coin-modal',
-                '.modal-content', '[class*="insert"]', '[id*="insert"]'
-            ];
-            for (var i = 0; i < modalSelectors.length; i++) {
-                var modal = document.querySelector(modalSelectors[i]);
-                if (!modal) continue;
-                var txt = modal.innerText || '';
-                var pm = txt.match(/[₱P]\s*(\d+\.?\d*)\s*\n?\s*Inserted\s+Coin/i);
-                if (pm) {
-                    var p = parseFloat(pm[1]);
-                    if (p > 0) return 'PESO:' + p;
-                }
+            var t = document.body ? document.body.innerText : '';
+            var coin = t.match(/(\d+(?:\.\d+)?)\s*Inserted\s+Coin/i);
+            if (coin) {
+                var d = t.match(/Duration\s*:\s*(\d{1,3}):(\d{2}):(\d{2})/);
+                var secs = d ? (+d[1]) * 3600 + (+d[2]) * 60 + (+d[3]) : 0;
+                return 'COIN|' + Math.round(parseFloat(coin[1])) + '|' + secs;
             }
-
-            /* PHASE 2 — Dashboard timer (HH:MM:SS) — skip tables/lists */
-            var walker = document.createTreeWalker(
-                document.body, NodeFilter.SHOW_TEXT, null, false
-            );
-            var node;
-            while (node = walker.nextNode()) {
-                var parent = node.parentElement;
-                if (!parent) continue;
-                if (parent.closest('table,td,th,ul,ol,li,[class*="log"],[id*="log"]')) continue;
-                var text = node.nodeValue.trim();
-                var m = text.match(/^(\d{1,2}):(\d{2}):(\d{2})${'$'}(?!\s*[AaPp][Mm])(?!\s*\d{4})/);
-                if (m && m[0] !== '00:00:00') return 'TIME:' + m[0];
-            }
-            return 'none';
+            var time = t.match(/(\d{1,3}):(\d{2}):(\d{2})\s*Current\s+Duration/i);
+            if (time) return 'TIME|' + ((+time[1]) * 3600 + (+time[2]) * 60 + (+time[3]));
+            return 'NONE';
         })();
     """.trimIndent()
 
-    // ─── Scraper loop (every 3 s) ─────────────────────────────────────────────
     private val scraperTask = object : Runnable {
         override fun run() {
             if (isExiting || isFinishing) return
-            
-            val currentUrl = webView.url ?: ""
-            if (currentUrl.contains("page=") && !currentUrl.endsWith("page=dashboard", ignoreCase = true)) {
-                handler.postDelayed(this, 3000)
-                return
-            }
-
             webView.evaluateJavascript(SCRAPER_JS) { result ->
-                if (isExiting || isFinishing) return@evaluateJavascript
-                val raw = result.trim('"')
-                if (raw != "none") {
-                    handleScraperOutput(raw)
-                } else {
-                    // Modal is gone — check if we have any unlogged session money to commit
-                    if (totalSessionPeso > 0) {
-                        val totalMins = (totalSessionSeconds / 60).toInt()
-                        Log.d("PORTAL_SCRAPER", "Modal gone, logging total: ₱$totalSessionPeso for $totalMins min")
-                        SessionManager.logTransaction(this@PortalActivity, totalSessionPeso, totalMins)
-                        totalSessionPeso = 0
-                        totalSessionSeconds = 0
-                    }
-                    lastScrapedPeso = 0.0
-                }
+                if (!isExiting && !isFinishing) handleScraperOutput(result.trim('"'))
             }
-            handler.postDelayed(this, 3000)
+            handler.postDelayed(this, 1000)
         }
     }
 
-    // ─── Output handler ───────────────────────────────────────────────────────
     private fun handleScraperOutput(output: String) {
-        when {
-            output.startsWith("PESO:") -> {
-                val peso = output.substringAfter("PESO:").toDoubleOrNull() ?: return
-                if (peso <= 0) return
-
-                if (peso < lastScrapedPeso) {
-                    // This handles if the portal itself resets the counter
-                    lastScrapedPeso = 0.0
-                }
-
-                if (peso <= lastScrapedPeso) return
-
-                val deltaPeso = peso - lastScrapedPeso
-                lastScrapedPeso = peso
-                
-                // Accumulate the money locally instead of logging immediately
-                val deltaInt = Math.round(deltaPeso).toInt()
-                totalSessionPeso += deltaInt
-
-                val seconds = (deltaPeso * 300).toLong()
-                totalSessionSeconds += seconds
-                
-                Log.d("PORTAL_SCRAPER", "Detection: +₱$deltaInt (Session Total: ₱$totalSessionPeso)")
-                
-                // Update the TIME immediately so user can see it on home, 
-                // but pass amount=0 so it doesn't log to DB yet.
-                SessionManager.startSession(this, seconds, 0)
-            }
-            output.startsWith("TIME:") -> {
-                // Dashboard reached — commit any accumulated money if not already done
-                if (totalSessionPeso > 0) {
-                    val totalMins = (totalSessionSeconds / 60).toInt()
-                    Log.d("PORTAL_SCRAPER", "Dashboard reached, logging total: ₱$totalSessionPeso for $totalMins min")
-                    SessionManager.logTransaction(this@PortalActivity, totalSessionPeso, totalMins)
-                    totalSessionPeso = 0
-                    totalSessionSeconds = 0
-                }
-                lastScrapedPeso = 0.0
-                handleScrapedTime(output.substringAfter("TIME:"))
-            }
+        val parts = output.split("|")
+        if (parts[0] == "COIN" && parts.size == 3) {
+            coins.onPopup(parts[1].toIntOrNull() ?: 0, parts[2].toLongOrNull() ?: 0L)
+            return
         }
+        val sale = coins.onPopupGone()
+        if (sale != null) {
+            commit(sale)
+            return
+        }
+        // Don't trust the dashboard timer while coins are still waiting to be committed
+        val seconds = parts.getOrNull(1)?.toLongOrNull() ?: return
+        if (parts[0] != "TIME" || seconds <= 0 || coins.peso > 0) return
+        if (SessionManager.isActive(this)) SessionManager.updateRemaining(this, seconds)
+        else SessionManager.startSession(this, seconds, 0)
     }
 
-    private fun handleScrapedTime(timeStr: String) {
-        val parts = timeStr.split(":")
-        if (parts.size != 3) return
-        val h = parts[0].toLongOrNull() ?: 0L
-        val m = parts[1].toLongOrNull() ?: 0L
-        val s = parts[2].toLongOrNull() ?: 0L
-        val totalSeconds = (h * 3600) + (m * 60) + s
-        if (totalSeconds > 0) {
-            if (!SessionManager.isActive(this)) {
-                // No session yet — start one with detected time
-                SessionManager.startSession(this, totalSeconds, 0)
-            } else {
-                // Session exists — just update remaining time
-                SessionManager.updateRemaining(this, totalSeconds)
-            }
-        }
+    /** One popup = one log entry, with the total amount and time. */
+    private fun commit(sale: CoinSession.Sale) {
+        val seconds = if (sale.seconds > 0) sale.seconds
+                      else PrefsHelper.calculateSecondsFromPeso(this, sale.peso)
+        Log.d("PORTAL", "Sale: ₱${sale.peso} for ${seconds}s")
+        SessionManager.startSession(this, seconds, sale.peso)
     }
 
     // ─── Lifecycle ────────────────────────────────────────────────────────────
@@ -165,7 +87,9 @@ class PortalActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         OrientationHelper.applyAdaptiveOrientation(this)
         setContentView(R.layout.activity_portal)
+        com.projectserahpisorent.launcher.utils.ScreenEdges.avoidCamera(this)
 
+        RouterSync.portalOpen = true
         webView = findViewById(R.id.webview_portal)
         btnClose = findViewById(R.id.btn_close_portal)
         btnClose.setOnClickListener { handleExit() }
@@ -215,74 +139,28 @@ class PortalActivity : AppCompatActivity() {
         isExiting = true
         Log.d("PORTAL", "Starting exit sequence...")
 
-        // Final check: if we have session money, commit it now before exiting
-        if (totalSessionPeso > 0) {
-            val totalMins = (totalSessionSeconds / 60).toInt()
-            Log.d("PORTAL", "Exiting, logging final total: ₱$totalSessionPeso for $totalMins min")
-            SessionManager.logTransaction(this, totalSessionPeso, totalMins)
-            totalSessionPeso = 0
-            totalSessionSeconds = 0
-        }
+        handler.removeCallbacks(scraperTask)
 
-        // If session already active from live scraper, just go home
-        if (SessionManager.isActive(this) || SessionManager.isAdminActive(this)) {
-            Log.d("PORTAL", "Session already active — skipping exit scrape to prevent double earnings, going home")
-            SessionManager.resumeIfNeeded(this) // Ensure timer loop is running
-            unlockAndFinish()
-            return
-        }
-
-        Log.d("PORTAL", "No active session — performing one-shot scrape")
-        // No active session yet — do a final one-shot scrape
+        // Read the popup one last time so a late coin is not lost, then commit
         webView.evaluateJavascript(SCRAPER_JS) { result ->
-            Log.d("PORTAL_SCRAPER", "Exit scan result: $result")
-            val raw = result.trim('"')
-            var finalSeconds = 0L
-            var finalPeso = 0
-            val isPeso = raw.startsWith("PESO:")
-            val isTime = raw.startsWith("TIME:")
+            val parts = result.trim('"').split("|")
+            if (parts[0] == "COIN" && parts.size == 3) {
+                coins.onPopup(parts[1].toIntOrNull() ?: 0, parts[2].toLongOrNull() ?: 0L)
+            }
+            coins.finish()?.let { commit(it) }
 
-            if (isPeso) {
-                val peso = raw.substringAfter("PESO:").toDoubleOrNull() ?: 0.0
-                finalPeso = Math.round(peso).toInt()
-                finalSeconds = (peso * 300).toLong()
-            } else if (isTime) {
-                val parts = raw.substringAfter("TIME:").split(":")
-                if (parts.size == 3) {
-                    val h = parts[0].toLongOrNull() ?: 0L
-                    val m = parts[1].toLongOrNull() ?: 0L
-                    val s = parts[2].toLongOrNull() ?: 0L
-                    finalSeconds = (h * 3600) + (m * 60) + s
-                }
+            val seconds = if (parts[0] == "TIME") parts.getOrNull(1)?.toLongOrNull() ?: 0L else 0L
+            if (seconds > 0 && !SessionManager.isActive(this)) {
+                SessionManager.startSession(this, seconds, 0)
             }
 
-            when {
-                finalSeconds > 0 && isPeso -> {
-                    Log.d("PORTAL", "Starting session: ${finalSeconds}s, ₱$finalPeso")
-                    SessionManager.startSession(this, finalSeconds, finalPeso)
-                    unlockAndFinish()
-                }
-                finalSeconds > 0 && isTime -> {
-                    if (SessionManager.isActive(this)) {
-                        val current = SessionManager.getRemainingSeconds(this)
-                        if (finalSeconds > current) {
-                            SessionManager.updateRemaining(this, finalSeconds)
-                        }
-                    } else {
-                        SessionManager.startSession(this, finalSeconds, 0)
-                    }
-                    unlockAndFinish()
-                }
-                else -> {
-                    Log.d("PORTAL", "No session detected, going to LockScreen")
-                    startActivity(
-                        Intent(this, LockScreenActivity::class.java).apply {
-                            flags = Intent.FLAG_ACTIVITY_NEW_TASK or
-                                    Intent.FLAG_ACTIVITY_CLEAR_TASK
-                        }
-                    )
-                    finish()
-                }
+            if (SessionManager.isActive(this) || SessionManager.isAdminActive(this)) {
+                unlockAndFinish()
+            } else {
+                startActivity(Intent(this, LockScreenActivity::class.java).apply {
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                })
+                finish()
             }
         }
     }
@@ -334,6 +212,9 @@ class PortalActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         handler.removeCallbacks(scraperTask)
+        // If Android or another screen closes the portal, keep the coins already counted
+        coins.finish()?.let { commit(it) }
+        RouterSync.portalOpen = false
         try { sendBroadcast(Intent("com.projectserahpisorent.PORTAL_CLOSED")) } catch (e: Exception) { }
         super.onDestroy()
     }

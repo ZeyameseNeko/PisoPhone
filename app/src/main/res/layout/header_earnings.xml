@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="36dp"
+        android:background="@color/bg_card_border"
+        android:padding="3dp">
+        <TextView android:id="@+id/filter_week" style="@style/FilterTab" android:text="Week" />
+        <TextView android:id="@+id/filter_month" style="@style/FilterTab" android:text="Month" />
+        <TextView android:id="@+id/filter_year" style="@style/FilterTab" android:text="Year" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="44dp"
+        android:gravity="center_vertical">
+        <TextView android:id="@+id/btn_period_prev" style="@style/PeriodArrow" android:text="‹"
+            android:contentDescription="Previous period" />
+        <TextView android:id="@+id/tv_period_title"
+            android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
+            android:gravity="center" android:textColor="@color/text_primary"
+            android:textSize="14sp" android:textStyle="bold" />
+        <TextView android:id="@+id/btn_period_next" style="@style/PeriodArrow" android:text="›"
+            android:contentDescription="Next period" />
+    </LinearLayout>
+
+    <TextView android:id="@+id/tv_period_total"
+        android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:textColor="@color/brand_primary" android:textSize="24sp" android:textStyle="bold" />
+    <TextView android:id="@+id/tv_period_compare"
+        android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:textColor="@color/text_secondary" android:textSize="12sp" />
+
+    <HorizontalScrollView
+        android:id="@+id/scroll_chart"
+        android:layout_width="match_parent"
+        android:layout_height="280dp"
+        android:layout_marginTop="8dp"
+        android:fillViewport="true">
+
+        <com.projectserahpisorent.launcher.views.EarningsChartView
+            android:id="@+id/chart_earnings"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent" />
+    </HorizontalScrollView>
+
+    <LinearLayout
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="8dp" android:gravity="center">
+        <View android:layout_width="14dp" android:layout_height="14dp"
+            android:background="#0288D1" />
+        <TextView android:id="@+id/tv_legend_current"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginStart="6dp" android:layout_marginEnd="20dp"
+            android:textColor="@color/text_secondary" android:textSize="12sp" />
+        <View android:layout_width="14dp" android:layout_height="14dp"
+            android:background="#B3E5FC" />
+        <TextView android:id="@+id/tv_legend_previous"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginStart="6dp" android:layout_marginEnd="20dp"
+            android:textColor="@color/text_secondary" android:textSize="12sp" />
+    </LinearLayout>
+
+    <TextView
+        android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_marginTop="16dp" android:layout_marginBottom="4dp"
+        android:text="TRANSACTIONS" android:letterSpacing="0.12"
+        android:textColor="@color/text_tertiary" android:textSize="10sp" />
+
+    <TextView android:id="@+id/tv_period_empty"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:gravity="center" android:padding="16dp"
+        android:text="No sales in this period."
+        android:textColor="@color/text_secondary" android:textSize="13sp" />
+</LinearLayout>

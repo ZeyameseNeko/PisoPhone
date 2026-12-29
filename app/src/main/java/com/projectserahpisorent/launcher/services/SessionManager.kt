@@ -26,6 +26,7 @@ object SessionManager {
     private const val KEY_ACTIVE = "is_active"
     private const val KEY_ADMIN  = "admin_active"
     private const val KEY_GRACE_END = "grace_end_time"
+    private const val KEY_PAUSED = "is_paused"
 
     private var currentSeconds = 0L
     private var graceSeconds = 0L
@@ -119,6 +120,7 @@ object SessionManager {
             .putLong(KEY_START, System.currentTimeMillis())
             .putLong(KEY_TOTAL, newTotal)
             .putBoolean(KEY_ACTIVE, true)
+            .remove(KEY_PAUSED)
             .remove(KEY_GRACE_END)
             .commit()
 
@@ -146,6 +148,7 @@ object SessionManager {
             .putLong(KEY_TOTAL, seconds)
             .putBoolean(KEY_ACTIVE, true)
             .putBoolean(KEY_ADMIN, keepAdmin)
+            .remove(KEY_PAUSED)
             .remove(KEY_GRACE_END)
             .commit()
 
@@ -191,6 +194,7 @@ object SessionManager {
             .putLong(KEY_TOTAL, 999999L) // Flag for infinite
             .putBoolean(KEY_ACTIVE, true)
             .putBoolean(KEY_ADMIN, true)
+            .remove(KEY_PAUSED)
             .remove(KEY_GRACE_END)
             .commit()
 
@@ -235,6 +239,8 @@ object SessionManager {
         // If Admin and total is the infinite flag, always return the flag value
         if (isAdmin && total >= 999999L) return 999999L
 
+        if (prefs.getBoolean(KEY_PAUSED, false)) return total
+
         val start = prefs.getLong(KEY_START, 0)
         val elapsed = (System.currentTimeMillis() - start) / 1000
         return (total - elapsed).coerceAtLeast(0)
@@ -255,17 +261,22 @@ object SessionManager {
     }
 
     fun updateRemaining(context: Context, newRemaining: Long) {
-        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        if (!prefs.getBoolean(KEY_ACTIVE, false)) return
+        syncFromRouter(context, newRemaining, false)
+    }
 
-        val current = getRemainingSeconds(context)
-        // Dampen small time jumps (less than 5 seconds difference)
-        // This prevents the UI from "jittering" when the scraper and local timer are slightly out of sync.
-        if (Math.abs(current - newRemaining) < 5) return
+    /** The router is the source of truth. While paused the countdown is frozen. */
+    fun syncFromRouter(context: Context, newRemaining: Long, paused: Boolean) {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (!prefs.getBoolean(KEY_ACTIVE, false) || prefs.getBoolean(KEY_ADMIN, false)) return
+
+        val wasPaused = prefs.getBoolean(KEY_PAUSED, false)
+        // Ignore 1-2 second differences so the display does not jitter
+        if (paused == wasPaused && Math.abs(getRemainingSeconds(context) - newRemaining) <= 2) return
 
         prefs.edit()
             .putLong(KEY_START, System.currentTimeMillis())
             .putLong(KEY_TOTAL, newRemaining)
+            .putBoolean(KEY_PAUSED, paused)
             .commit()
 
         currentSeconds = newRemaining
@@ -281,6 +292,7 @@ object SessionManager {
             .putBoolean(KEY_ACTIVE, false)
             .putBoolean(KEY_ADMIN, false)
             .putLong(KEY_TOTAL, 0)
+            .remove(KEY_PAUSED)
             .remove(KEY_GRACE_END)
             .commit()
 

@@ -19,6 +19,8 @@ import com.projectserahpisorent.launcher.R
 import com.projectserahpisorent.launcher.services.SessionManager
 import com.projectserahpisorent.launcher.services.StatusBarBlockerService
 import com.projectserahpisorent.launcher.utils.PrefsHelper
+import com.projectserahpisorent.launcher.utils.DeviceControls
+import com.projectserahpisorent.launcher.views.VerticalSlider
 
 class LauncherActivity : AppCompatActivity() {
 
@@ -39,6 +41,7 @@ class LauncherActivity : AppCompatActivity() {
     private lateinit var tvBattery: TextView
     private lateinit var btnAdminSettings: ImageButton
     private lateinit var btnLockDevice: ImageButton
+    private lateinit var btnQuickSettings: ImageButton
 
     private var totalSeconds = 0L
     private var adminTapCount = 0
@@ -216,6 +219,7 @@ class LauncherActivity : AppCompatActivity() {
 
         OrientationHelper.applyAdaptiveOrientation(this)
         setContentView(R.layout.activity_launcher)
+        com.projectserahpisorent.launcher.utils.ScreenEdges.avoidCamera(this)
 
         if (!SessionManager.isAdminActive(this)) {
             disableStatusBar()
@@ -240,6 +244,8 @@ class LauncherActivity : AppCompatActivity() {
         tvBattery = findViewById(R.id.tv_battery)
         btnAdminSettings = findViewById(R.id.btn_admin_settings)
         btnLockDevice = findViewById(R.id.btn_lock_device)
+        btnQuickSettings = findViewById(R.id.btn_quick_settings)
+        btnQuickSettings.setOnClickListener { showQuickSettings() }
 
         tvPhoneName.text = PrefsHelper.getBusinessName(this)
         totalSeconds = SessionManager.getRemainingSeconds(this)
@@ -431,6 +437,8 @@ class LauncherActivity : AppCompatActivity() {
     private fun updateTimer(remaining: Long) {
         val isAdmin = SessionManager.isAdminActive(this)
         val isLabelState = isAdmin && remaining >= 999900L
+        // Renters get their own gear; in admin mode the admin gear takes its place
+        btnQuickSettings.visibility = if (isAdmin) View.GONE else View.VISIBLE
 
         if (isLabelState) {
             tvTimer.text = "ADMIN"; tvTimer.textSize = 18f
@@ -479,6 +487,38 @@ class LauncherActivity : AppCompatActivity() {
         tvHours.setTextColor(color)
         tvMins.setTextColor(color)
         tvSecs.setTextColor(color)
+    }
+
+    private fun showQuickSettings() {
+        val view = layoutInflater.inflate(R.layout.dialog_quick_settings, null)
+        val brightness = view.findViewById<VerticalSlider>(R.id.seek_brightness)
+        val volume = view.findViewById<VerticalSlider>(R.id.seek_volume)
+
+        // Slider starts at 0, brightness at 10, so the screen can never go black
+        brightness.icon = R.drawable.ic_brightness
+        brightness.max = 245
+        brightness.progress = DeviceControls.getBrightness(this) - 10
+        brightness.onChange = { value ->
+            if (!DeviceControls.setBrightness(this, value + 10)) {
+                Toast.makeText(this, "Ask the owner to allow brightness control", Toast.LENGTH_SHORT).show()
+            }
+        }
+
+        // The volume slider only covers the admin's allowed range
+        val range = DeviceControls.volumeSteps(this)
+        volume.icon = R.drawable.ic_volume
+        volume.max = range.last - range.first
+        volume.progress = DeviceControls.getVolume(this) - range.first
+        volume.onChange = { DeviceControls.setVolume(this, range.first + it) }
+
+        // No dialog box: just the two sliders over a dimmed screen. Tap outside to close.
+        android.app.Dialog(this).apply {
+            requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
+            setContentView(view)
+            window?.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(0))
+            window?.setDimAmount(0.7f)
+            show()
+        }
     }
 
     private fun onTimerClicked() {

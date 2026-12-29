@@ -70,6 +70,16 @@ class DebugOwnerReceiver : BroadcastReceiver() {
             Log.e(TAG, "removeLockdown failed: ${e.message}")
         }
 
+        // Lift the owner's app and camera blocks, or they could stay stuck on.
+        try {
+            dpm.clearUserRestriction(admin, android.os.UserManager.DISALLOW_INSTALL_APPS)
+            dpm.clearUserRestriction(admin, android.os.UserManager.DISALLOW_UNINSTALL_APPS)
+            dpm.setCameraDisabled(admin, false)
+            dpm.setScreenCaptureDisabled(admin, false)
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to lift app/camera blocks: ${e.message}")
+        }
+
         // 3. Finally, give up Device Owner itself.
         dpm.clearDeviceOwnerApp(context.packageName)
         com.projectserahpisorent.launcher.utils.KioskManager.syncHomeAlias(context)

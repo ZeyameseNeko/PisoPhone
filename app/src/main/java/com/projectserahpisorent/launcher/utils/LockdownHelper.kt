@@ -59,6 +59,8 @@ object LockdownHelper {
                 Log.e(TAG, "Lock task / keyguard setup failed: ${e.message}")
             }
 
+            RentalPolicies.apply(context)
+
             Log.d(TAG, "Lockdown applied (deviceOwner=true)")
         } catch (e: Exception) {
             Log.e(TAG, "Apply Error: ${e.message}")
@@ -82,6 +84,8 @@ object LockdownHelper {
                 dpm.clearUserRestriction(admin, "no_factory_reset")
                 dpm.clearUserRestriction(admin, "no_install_unknown_sources")
                 dpm.clearUserRestriction(admin, "no_add_user")
+                // Admin mode is already flagged here, so this lifts the app/camera blocks.
+                RentalPolicies.apply(context)
 
                 // Re-enable status bar and keyguard
                 try {

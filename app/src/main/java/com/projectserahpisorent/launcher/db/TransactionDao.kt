@@ -14,6 +14,17 @@ interface TransactionDao {
     @Query("SELECT * FROM transactions ORDER BY timestamp DESC")
     suspend fun getAll(): List<TransactionEntity>
 
+    // Rows inside [from, to), newest first
+    @Query("SELECT * FROM transactions WHERE timestamp >= :from AND timestamp < :to ORDER BY timestamp DESC")
+    suspend fun getBetween(from: Long, to: Long): List<TransactionEntity>
+
+    // Removes the preview rows that an earlier test build added
+    @Query("DELETE FROM transactions WHERE phoneName = 'DEMO'")
+    suspend fun deleteDemo()
+
+    @Query("SELECT MIN(timestamp) FROM transactions")
+    suspend fun firstTimestamp(): Long?
+
     // Total earnings for a time range
     @Query("SELECT COALESCE(SUM(amountPeso), 0) FROM transactions WHERE timestamp >= :from AND timestamp <= :to")
     suspend fun sumBetween(from: Long, to: Long): Int

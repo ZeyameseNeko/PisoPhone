@@ -69,6 +69,8 @@ object KioskManager {
             // Whitelist both package and specific activities if needed, but package is usually enough
             dpm.setLockTaskPackages(admin, arrayOf(context.packageName))
 
+            RentalPolicies.apply(context)
+
             // 4. Set screen timeout (optional)
             try {
                 dpm.setMaximumTimeToLock(admin, 60000L)

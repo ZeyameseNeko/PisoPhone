@@ -5,7 +5,7 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 
-@Database(entities = [TransactionEntity::class, SessionLogEntity::class], version = 2, exportSchema = false)
+@Database(entities = [TransactionEntity::class, SessionLogEntity::class], version = 2, exportSchema = true)
 abstract class AppDatabase : RoomDatabase() {
 
     abstract fun transactionDao(): TransactionDao
@@ -21,7 +21,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "piso_phone.db"
                 )
-                .fallbackToDestructiveMigration()
+                .addMigrations(*Migrations.ALL)
                 .build()
                 .also { INSTANCE = it }
             }

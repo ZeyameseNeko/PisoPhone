@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="#FFFFFF">
+
+<ScrollView
+    android:layout_width="match_parent"
+    android:layout_height="0dp"
+    android:layout_weight="1"
+    android:padding="16dp">
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp" android:text="Restrictions for renters"
+            android:textColor="@color/text_primary" android:textSize="16sp" android:textStyle="bold" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:background="@drawable/bg_control_card" android:padding="16dp"
+            android:layout_marginBottom="10dp" android:gravity="center_vertical">
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+                android:layout_weight="1" android:orientation="vertical">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="Block app install and uninstall" android:textColor="@color/text_primary" android:textSize="15sp" />
+                <TextView android:id="@+id/tv_status_installs"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp" android:textSize="12sp" />
+            </LinearLayout>
+            <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_block_installs"
+                android:layout_width="wrap_content" android:layout_height="48dp"
+                android:layout_marginStart="12dp" android:contentDescription="Block app install and uninstall" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:background="@drawable/bg_control_card" android:padding="16dp"
+            android:layout_marginBottom="10dp" android:gravity="center_vertical">
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+                android:layout_weight="1" android:orientation="vertical">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="Block camera" android:textColor="@color/text_primary" android:textSize="15sp" />
+                <TextView android:id="@+id/tv_status_camera"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp" android:textSize="12sp" />
+            </LinearLayout>
+            <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_block_camera"
+                android:layout_width="wrap_content" android:layout_height="48dp"
+                android:layout_marginStart="12dp" android:contentDescription="Block camera" />
+        </LinearLayout>
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:background="@drawable/bg_control_card" android:padding="16dp"
+            android:layout_marginBottom="10dp" android:gravity="center_vertical">
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+                android:layout_weight="1" android:orientation="vertical">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="Block screenshots and screen recording" android:textColor="@color/text_primary" android:textSize="15sp" />
+                <TextView android:id="@+id/tv_status_screenshot"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp" android:textSize="12sp" />
+            </LinearLayout>
+            <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_block_screenshot"
+                android:layout_width="wrap_content" android:layout_height="48dp"
+                android:layout_marginStart="12dp" android:contentDescription="Block screenshots and screen recording" />
+        </LinearLayout>
+        <TextView android:id="@+id/tv_controls_note"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginBottom="20dp"
+            android:textColor="@color/text_tertiary" android:textSize="12sp" />
+
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp" android:text="Alerts"
+            android:textColor="@color/text_primary" android:textSize="16sp" android:textStyle="bold" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:background="@drawable/bg_control_card" android:padding="16dp"
+            android:layout_marginBottom="10dp" android:gravity="center_vertical">
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+                android:layout_weight="1" android:orientation="vertical">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="Sound alert at 1 minute" android:textColor="@color/text_primary" android:textSize="15sp" />
+                <TextView android:id="@+id/tv_status_sound"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp" android:textSize="12sp" />
+            </LinearLayout>
+            <androidx.appcompat.widget.SwitchCompat android:id="@+id/switch_sound_alert"
+                android:layout_width="wrap_content" android:layout_height="48dp"
+                android:layout_marginStart="12dp" android:contentDescription="Sound alert at 1 minute" />
+        </LinearLayout>
+        <View android:layout_width="match_parent" android:layout_height="10dp" />
+
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp" android:text="Volume limit"
+            android:textColor="@color/text_primary" android:textSize="16sp" android:textStyle="bold" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:background="@drawable/bg_control_card" android:padding="16dp"
+            android:orientation="vertical">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:gravity="center_vertical">
+                <TextView android:layout_width="0dp" android:layout_height="wrap_content"
+                    android:layout_weight="1" android:text="Loudest volume for renters"
+                    android:textColor="@color/text_primary" android:textSize="15sp" />
+                <TextView android:id="@+id/tv_max_volume"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:textColor="@color/brand_primary" android:textSize="18sp" android:textStyle="bold" />
+            </LinearLayout>
+            <SeekBar android:id="@+id/seek_max_volume"
+                android:layout_width="match_parent" android:layout_height="48dp"
+                android:progressTint="@color/brand_primary" android:thumbTint="@color/brand_primary"
+                android:progressBackgroundTint="#90A4AE" android:max="100" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>
+
+    <LinearLayout android:id="@+id/bar_controls_save"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginHorizontal="12dp" android:layout_marginTop="4dp"
+        android:layout_marginBottom="24dp" android:padding="16dp"
+        android:background="@drawable/bg_save_card" android:elevation="8dp"
+        android:orientation="vertical" android:visibility="gone">
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="Unsaved changes" android:textColor="@color/text_primary"
+            android:textSize="15sp" android:textStyle="bold" />
+        <TextView android:id="@+id/tv_change_count"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="2dp" android:textColor="@color/text_tertiary" android:textSize="12sp" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="12dp">
+            <Button android:id="@+id/btn_controls_discard"
+                android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1"
+                android:background="@drawable/bg_btn_outline" android:stateListAnimator="@null"
+                android:text="Discard" android:textColor="@color/brand_primary" android:textStyle="bold" android:layout_marginEnd="10dp" />
+            <Button android:id="@+id/btn_controls_save"
+                android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1"
+                android:background="@drawable/bg_btn_amber" android:stateListAnimator="@null"
+                android:text="Save changes" android:textColor="#FFFFFF" android:textStyle="bold" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>
