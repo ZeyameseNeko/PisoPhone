@@ -194,21 +194,13 @@ class PortalActivity : AppCompatActivity() {
         dialog.show()
     }
 
+    /**
+     * Just close. The screen underneath decides where to go in its onResume:
+     * LockScreen moves to the Launcher if there is time, and the Launcher moves
+     * to the LockScreen if there is none.
+     */
     private fun leavePortal() {
-        if (SessionManager.isAdminActive(this)) {
-            finish()
-            return
-        }
-        // One direct screen change. Kiosk (lock task) mode stays on.
-        val next = if (SessionManager.isActive(this)) {
-            SessionManager.resumeIfNeeded(this)
-            LauncherActivity::class.java
-        } else {
-            LockScreenActivity::class.java
-        }
-        startActivity(Intent(this, next).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-        })
+        SessionManager.resumeIfNeeded(this)
         finish()
     }
 

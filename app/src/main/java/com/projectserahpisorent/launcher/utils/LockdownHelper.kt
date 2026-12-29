@@ -39,6 +39,8 @@ object LockdownHelper {
             dpm.addUserRestriction(admin, "no_factory_reset")
             dpm.addUserRestriction(admin, "no_install_unknown_sources")
             dpm.addUserRestriction(admin, "no_add_user")
+            // Safe mode turns off all installed apps, including this one
+            dpm.addUserRestriction(admin, android.os.UserManager.DISALLOW_SAFE_BOOT)
 
             // Disable the status bar (device-owner only)
             try {
@@ -84,6 +86,7 @@ object LockdownHelper {
                 dpm.clearUserRestriction(admin, "no_factory_reset")
                 dpm.clearUserRestriction(admin, "no_install_unknown_sources")
                 dpm.clearUserRestriction(admin, "no_add_user")
+                dpm.clearUserRestriction(admin, android.os.UserManager.DISALLOW_SAFE_BOOT)
                 // Admin mode is already flagged here, so this lifts the app/camera blocks.
                 RentalPolicies.apply(context)
 

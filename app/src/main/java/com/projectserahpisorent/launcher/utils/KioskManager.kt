@@ -64,6 +64,7 @@ object KioskManager {
             dpm.addUserRestriction(admin, android.os.UserManager.DISALLOW_FACTORY_RESET)
             dpm.addUserRestriction(admin, android.os.UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES)
             dpm.addUserRestriction(admin, android.os.UserManager.DISALLOW_ADD_USER)
+            dpm.addUserRestriction(admin, android.os.UserManager.DISALLOW_SAFE_BOOT)
 
             // 2. Whitelist for Lock Task Mode (Kiosk Mode)
             // Whitelist both package and specific activities if needed, but package is usually enough

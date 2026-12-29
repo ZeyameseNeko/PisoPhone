@@ -331,14 +331,7 @@ class LockScreenActivity : AppCompatActivity() {
         //   - isRedirecting guard prevents firing multiple times while
         //     the transition animation is still playing.
         if (SessionManager.isActive(this) || SessionManager.isAdminActive(this)) {
-            if (!isRedirecting) {
-                isRedirecting = true
-                Log.d("LOCK", "Session active — redirecting to LauncherActivity")
-                startActivity(Intent(this, LauncherActivity::class.java).apply {
-                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-                })
-                finish()
-            }
+            goToLauncher()
             return
         }
 
@@ -429,13 +422,23 @@ class LockScreenActivity : AppCompatActivity() {
         updateTimer(seconds)
         popAnimate(tvTime)
 
-        if (!isAdmin) {
-            Log.d("LOCK", "Session granted — explicitly moving to Launcher")
-            startActivity(Intent(this, LauncherActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-            })
-            finish()
-        }
+        if (!isAdmin) goToLauncher()
+    }
+
+    /**
+     * The only way out of the lock screen. Lock task mode must be released first:
+     * Android ignores finish() on the root activity of a locked task, which left
+     * this screen alive and fighting with LauncherActivity.
+     */
+    private fun goToLauncher() {
+        if (isRedirecting) return
+        isRedirecting = true
+        Log.d("LOCK", "Leaving lock screen for Launcher")
+        try { stopLockTask() } catch (e: Exception) {}
+        startActivity(Intent(this, LauncherActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+        })
+        finishAndRemoveTask()
     }
 
     private fun onCoinRejected() {
@@ -473,10 +476,7 @@ class LockScreenActivity : AppCompatActivity() {
             if (SessionManager.isAdminActive(this)) {
                 SessionManager.resetAdminLabel()
             }
-            startActivity(Intent(this, LauncherActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            })
-            finish()
+            goToLauncher()
             return
         }
 
