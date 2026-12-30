@@ -296,6 +296,7 @@ class LockScreenActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         Log.d("LOCK", "onResume — isActive: ${SessionManager.isActive(this)}, isAdmin: ${SessionManager.isAdminActive(this)}")
+        com.projectserahpisorent.launcher.utils.RentalPolicies.apply(this)
         val dpm = getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
         val isOwner = dpm.isDeviceOwnerApp(packageName)
         if (isOwner) {
@@ -544,6 +545,8 @@ class LockScreenActivity : AppCompatActivity() {
         tvConnecting        = findViewById(R.id.tv_connecting)
         btnCancelConnection = findViewById(R.id.btn_cancel_connection)
         tvRates             = findViewById(R.id.tv_rates)
+        findViewById<TextView>(R.id.tv_app_version).text =
+            "PhoneRent v${packageManager.getPackageInfo(packageName, 0).versionName}"
         layoutRates         = findViewById(R.id.layout_rates)
     }
 

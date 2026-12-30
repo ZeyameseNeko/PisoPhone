@@ -164,7 +164,9 @@ class FloatingTimerService : Service() {
         connectivityManager = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
         addFloatingView()
         addStatusBarGuard()
+        // Wi-Fi only: losing mobile data must not end a rental session
         val request = NetworkRequest.Builder()
+            .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
             .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
             .build()
         connectivityManager.registerNetworkCallback(request, networkCallback)

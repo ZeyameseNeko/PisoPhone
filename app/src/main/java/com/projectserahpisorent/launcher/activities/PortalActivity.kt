@@ -28,6 +28,9 @@ class PortalActivity : AppCompatActivity() {
     private lateinit var btnClose: Button
 
     private val coins = CoinSession()
+    // Every popup in this portal visit is added here and logged once when the portal closes
+    private var visitPeso = 0
+    private var visitSeconds = 0L
     private val handler = android.os.Handler(android.os.Looper.getMainLooper())
 
     // One reading of the portal page: coin popup, dashboard timer and unconverted peso balance.
@@ -51,8 +54,6 @@ class PortalActivity : AppCompatActivity() {
         val balance: Int, val paused: Boolean
     ) {
         val popupOpen get() = popupPeso >= 0
-        /** The router shows time and no money is still waiting to be converted. */
-        val confirmed get() = !popupOpen && timeSeconds > 0 && balance == 0
     }
 
     private fun parse(result: String): Page {
@@ -60,7 +61,8 @@ class PortalActivity : AppCompatActivity() {
         if (p.size != 5) return Page(-1, -1, -1, 0, false)
         return Page(
             p[0].toIntOrNull() ?: -1, p[1].toLongOrNull() ?: -1L, p[2].toLongOrNull() ?: -1L,
-            p[3].toIntOrNull() ?: 0, p[4].startsWith("Pause", ignoreCase = true)
+            p[3].toIntOrNull() ?: 0,
+            p[4].startsWith("Pause", ignoreCase = true)
         )
     }
 
@@ -80,9 +82,8 @@ class PortalActivity : AppCompatActivity() {
             coins.onPopup(page.popupPeso, page.popupSeconds.coerceAtLeast(0))
             return
         }
-        if (page.timeSeconds <= 0) return
-        applyRouterTime(page)
-        if (page.confirmed) coins.onPopupGone()?.let { log(it) }
+        coins.onPopupGone()?.let { addToVisit(it) }
+        if (page.timeSeconds > 0) applyRouterTime(page)
     }
 
     private fun applyRouterTime(page: Page) {
@@ -90,12 +91,20 @@ class PortalActivity : AppCompatActivity() {
         SessionManager.syncFromRouter(this, page.timeSeconds, page.paused)
     }
 
-    /** One popup = one log entry, written after the router has converted the coins. */
-    private fun log(sale: CoinSession.Sale) {
-        val seconds = if (sale.seconds > 0) sale.seconds
-                      else PrefsHelper.calculateSecondsFromPeso(this, sale.peso)
-        Log.d("PORTAL", "Sale: ₱${sale.peso} for ${seconds}s")
-        SessionManager.logTransaction(this, sale.peso, (seconds / 60).toInt())
+    private fun addToVisit(sale: CoinSession.Sale) {
+        visitPeso += sale.peso
+        visitSeconds += if (sale.seconds > 0) sale.seconds
+                        else PrefsHelper.calculateSecondsFromPeso(this, sale.peso)
+    }
+
+    /** One portal visit = one earnings entry. Safe to call twice; it only logs once. */
+    private fun logVisit() {
+        coins.finish()?.let { addToVisit(it) }
+        if (visitPeso <= 0) return
+        Log.d("PORTAL", "Sale: ₱$visitPeso for ${visitSeconds}s")
+        SessionManager.logTransaction(this, visitPeso, (visitSeconds / 60).toInt())
+        visitPeso = 0
+        visitSeconds = 0L
     }
 
     // ─── Lifecycle ────────────────────────────────────────────────────────────
@@ -175,7 +184,7 @@ class PortalActivity : AppCompatActivity() {
             isExiting = true
             handler.removeCallbacks(scraperTask)
             if (page.timeSeconds > 0) applyRouterTime(page)
-            if (page.confirmed) coins.finish()?.let { log(it) }
+            logVisit()
             leavePortal()
         }
     }
@@ -216,6 +225,7 @@ class PortalActivity : AppCompatActivity() {
     override fun onDestroy() {
         handler.removeCallbacks(scraperTask)
         notice?.dismiss()
+        logVisit() // in case the portal was closed by the system
         RouterSync.portalOpen = false
         try { sendBroadcast(Intent("com.projectserahpisorent.PORTAL_CLOSED")) } catch (e: Exception) { }
         super.onDestroy()

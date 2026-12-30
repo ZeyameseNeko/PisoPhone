@@ -71,86 +71,44 @@
         android:layout_height="0dp"
         android:layout_weight="1"
         android:orientation="vertical"
-        android:padding="16dp"
+        android:paddingHorizontal="8dp" android:paddingVertical="16dp"
         android:background="#FFFFFF">
 
-        <!-- Stats grid 2x2 -->
-        <GridLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:columnCount="2"
-            android:rowCount="2"
-            android:layout_marginBottom="16dp">
-
-            <!-- Today -->
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp" android:background="@drawable/bg_card_dark"
+            android:gravity="center_vertical" android:paddingHorizontal="16dp" android:paddingVertical="22dp">
             <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
-                android:layout_columnWeight="1" android:layout_margin="4dp"
-                android:background="@drawable/bg_card_dark" android:orientation="vertical"
-                android:padding="16dp">
+                android:layout_weight="1" android:orientation="vertical">
                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                     android:text="TODAY" android:textColor="@color/text_tertiary"
-                    android:textSize="10sp" android:letterSpacing="0.12"/>
-                <TextView android:id="@+id/tv_today_amount"
-                    android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:text="₱0" android:textColor="@color/brand_primary"
-                    android:textSize="28sp" android:textStyle="bold"/>
+                    android:textSize="11sp" android:letterSpacing="0.12" />
                 <TextView android:id="@+id/tv_today_count"
                     android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:text="0 sessions" android:textColor="@color/text_secondary" android:textSize="12sp"/>
+                    android:text="0 sessions" android:textColor="@color/text_secondary" android:textSize="12sp" />
             </LinearLayout>
+            <TextView android:id="@+id/tv_today_amount"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="₱0" android:textColor="@color/brand_primary"
+                android:textSize="28sp" android:textStyle="bold" />
+        </LinearLayout>
 
-            <!-- This week -->
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp" android:background="@drawable/bg_card_dark"
+            android:gravity="center_vertical" android:paddingHorizontal="16dp" android:paddingVertical="22dp">
             <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
-                android:layout_columnWeight="1" android:layout_margin="4dp"
-                android:background="@drawable/bg_card_dark" android:orientation="vertical"
-                android:padding="16dp">
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:text="THIS WEEK" android:textColor="@color/text_tertiary"
-                    android:textSize="10sp" android:letterSpacing="0.12"/>
-                <TextView android:id="@+id/tv_week_amount"
-                    android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:text="₱0" android:textColor="@color/brand_primary"
-                    android:textSize="28sp" android:textStyle="bold"/>
-                <TextView android:id="@+id/tv_week_count"
-                    android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:text="0 sessions" android:textColor="@color/text_secondary" android:textSize="12sp"/>
-            </LinearLayout>
-
-            <!-- This month -->
-            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
-                android:layout_columnWeight="1" android:layout_margin="4dp"
-                android:background="@drawable/bg_card_dark" android:orientation="vertical"
-                android:padding="16dp">
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:text="THIS MONTH" android:textColor="@color/text_tertiary"
-                    android:textSize="10sp" android:letterSpacing="0.12"/>
-                <TextView android:id="@+id/tv_month_amount"
-                    android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:text="₱0" android:textColor="@color/brand_primary"
-                    android:textSize="28sp" android:textStyle="bold"/>
-                <TextView android:id="@+id/tv_month_count"
-                    android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:text="0 sessions" android:textColor="@color/text_secondary" android:textSize="12sp"/>
-            </LinearLayout>
-
-            <!-- All time -->
-            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
-                android:layout_columnWeight="1" android:layout_margin="4dp"
-                android:background="@drawable/bg_card_dark" android:orientation="vertical"
-                android:padding="16dp">
+                android:layout_weight="1" android:orientation="vertical">
                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                     android:text="ALL TIME" android:textColor="@color/text_tertiary"
-                    android:textSize="10sp" android:letterSpacing="0.12"/>
-                <TextView android:id="@+id/tv_alltime_amount"
-                    android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:text="₱0" android:textColor="@color/brand_primary"
-                    android:textSize="28sp" android:textStyle="bold"/>
+                    android:textSize="11sp" android:letterSpacing="0.12" />
                 <TextView android:id="@+id/tv_alltime_count"
                     android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:text="0 sessions" android:textColor="@color/text_secondary" android:textSize="12sp"/>
+                    android:text="0 sessions" android:textColor="@color/text_secondary" android:textSize="12sp" />
             </LinearLayout>
-        </GridLayout>
-
+            <TextView android:id="@+id/tv_alltime_amount"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="₱0" android:textColor="@color/brand_primary"
+                android:textSize="28sp" android:textStyle="bold" />
+        </LinearLayout>
 
         <FrameLayout
             android:layout_width="match_parent"

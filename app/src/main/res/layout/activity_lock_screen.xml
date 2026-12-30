@@ -201,7 +201,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_alignParentBottom="true"
-        android:layout_marginBottom="28dp"
+        android:layout_marginBottom="16dp"
         android:orientation="vertical"
         android:gravity="center">
 
@@ -221,6 +221,14 @@
             android:text="₱1=5min   ₱5=25min   ₱10=50min   ₱20=100min"
             android:textColor="@color/brand_primary"
             android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/tv_app_version"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:textColor="@color/text_tertiary"
+            android:textSize="11sp" />
 
     </LinearLayout>
 

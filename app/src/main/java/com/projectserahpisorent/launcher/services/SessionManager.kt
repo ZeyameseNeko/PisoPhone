@@ -2,6 +2,9 @@ package com.projectserahpisorent.launcher.services
 
 import android.content.Context
 import android.content.Intent
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.util.Log
 import android.os.Handler
 import android.os.Looper
 import com.projectserahpisorent.launcher.db.AppDatabase
@@ -64,6 +67,32 @@ object SessionManager {
                 broadcastUpdate()
                 handler.postDelayed(this, 1000)
             }
+        }
+    }
+
+    /**
+     * Android can keep showing "no internet" for minutes after the router opens
+     * access. Ask it to check the Wi-Fi again, a few times, in case the router is slow.
+     */
+    private fun recheckWifi(context: Context) {
+        val app = context.applicationContext
+        listOf(0L, 3_000L, 8_000L, 15_000L, 30_000L).forEach { delay ->
+            handler.postDelayed({
+                try {
+                    val cm = app.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+                    cm.allNetworks.forEach { network ->
+                        val caps = cm.getNetworkCapabilities(network)
+                        if (caps != null &&
+                            caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) &&
+                            !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)) {
+                            Log.d("WIFI_CHECK", "Wi-Fi not validated, asking Android to check again")
+                            cm.reportNetworkConnectivity(network, true)
+                        }
+                    }
+                } catch (e: Exception) {
+                    Log.w("WIFI_CHECK", "Recheck failed: ${e.message}")
+                }
+            }, delay)
         }
     }
 
@@ -137,6 +166,7 @@ object SessionManager {
 
         handler.removeCallbacks(countdownTask)
         handler.post(countdownTask)
+        recheckWifi(context)
     }
 
     fun setSession(context: Context, seconds: Long, amountPeso: Int = 0, keepAdmin: Boolean = true) {
@@ -185,6 +215,7 @@ object SessionManager {
 
         handler.removeCallbacks(countdownTask)
         handler.post(countdownTask)
+        if (!keepAdmin) recheckWifi(context)
     }
 
     fun startAdminSession(context: Context) {
@@ -281,6 +312,7 @@ object SessionManager {
 
         currentSeconds = newRemaining
         broadcastUpdate()
+        if (wasPaused && !paused) recheckWifi(context)
     }
 
     fun endSession(context: Context, silent: Boolean = false) {
@@ -301,6 +333,8 @@ object SessionManager {
         currentSeconds = 0
         graceSeconds = 0
         com.projectserahpisorent.launcher.utils.KioskManager.syncHomeAlias(context)
+        // Admin mode may have just ended, so put the blocks back
+        com.projectserahpisorent.launcher.utils.RentalPolicies.apply(context)
 
         if (wasActive && !silent) {
             context.sendBroadcast(Intent(ACTION_SESSION_ENDED))

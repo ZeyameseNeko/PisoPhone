@@ -149,5 +149,8 @@ object PrefsHelper {
     fun isBlockScreenshot(ctx: Context) = p(ctx).getBoolean("block_screenshot", false)
     fun setBlockScreenshot(ctx: Context, v: Boolean) = p(ctx).edit().putBoolean("block_screenshot", v).apply()
 
+    fun isBlockSettings(ctx: Context) = p(ctx).getBoolean("block_settings", true)
+    fun setBlockSettings(ctx: Context, v: Boolean) = p(ctx).edit().putBoolean("block_settings", v).apply()
+
     private fun p(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 }

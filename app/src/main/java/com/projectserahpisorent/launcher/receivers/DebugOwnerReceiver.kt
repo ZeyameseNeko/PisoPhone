@@ -76,6 +76,7 @@ class DebugOwnerReceiver : BroadcastReceiver() {
             dpm.clearUserRestriction(admin, android.os.UserManager.DISALLOW_UNINSTALL_APPS)
             dpm.setCameraDisabled(admin, false)
             dpm.setScreenCaptureDisabled(admin, false)
+            com.projectserahpisorent.launcher.utils.RentalPolicies.setSettingsBlocked(context, false)
         } catch (e: Exception) {
             Log.e(TAG, "Failed to lift app/camera blocks: ${e.message}")
         }

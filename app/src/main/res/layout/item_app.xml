@@ -15,8 +15,8 @@
         android:gravity="center">
         <ImageView
             android:id="@+id/iv_app_icon"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
+            android:layout_width="56dp"
+            android:layout_height="56dp"
             android:scaleType="fitCenter"
             android:adjustViewBounds="true"
             android:contentDescription="App icon" />
@@ -33,11 +33,10 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center"
-            android:maxLines="2"
-            android:minLines="2"
+            android:maxLines="1"
             android:ellipsize="end"
             android:textColor="@color/text_primary"
-            android:textSize="10.5sp"
+            android:textSize="12sp"
             android:lineSpacingMultiplier="0.9" />
     </LinearLayout>
 

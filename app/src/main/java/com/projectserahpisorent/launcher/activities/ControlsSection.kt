@@ -19,12 +19,13 @@ class ControlsSection(private val activity: AppCompatActivity) {
 
     private data class State(
         val installs: Boolean, val camera: Boolean, val screenshot: Boolean,
-        val sound: Boolean, val max: Int
+        val sound: Boolean, val max: Int, val settings: Boolean
     )
 
     private val installs: SwitchCompat = activity.findViewById(R.id.switch_block_installs)
     private val camera: SwitchCompat = activity.findViewById(R.id.switch_block_camera)
     private val screenshot: SwitchCompat = activity.findViewById(R.id.switch_block_screenshot)
+    private val settings: SwitchCompat = activity.findViewById(R.id.switch_block_settings)
     private val sound: SwitchCompat = activity.findViewById(R.id.switch_sound_alert)
     private val maxBar: SeekBar = activity.findViewById(R.id.seek_max_volume)
     private val saveBar: View = activity.findViewById(R.id.bar_controls_save)
@@ -32,12 +33,12 @@ class ControlsSection(private val activity: AppCompatActivity) {
     private fun saved() = State(
         PrefsHelper.isBlockInstalls(activity), PrefsHelper.isBlockCamera(activity),
         PrefsHelper.isBlockScreenshot(activity), PrefsHelper.isSoundAlertEnabled(activity),
-        PrefsHelper.getMaxVolume(activity)
+        PrefsHelper.getMaxVolume(activity), PrefsHelper.isBlockSettings(activity)
     )
 
     private fun edited() = State(
         installs.isChecked, camera.isChecked, screenshot.isChecked,
-        sound.isChecked, maxBar.progress
+        sound.isChecked, maxBar.progress, settings.isChecked
     )
 
     fun hasChanges() = edited() != saved()
@@ -45,20 +46,20 @@ class ControlsSection(private val activity: AppCompatActivity) {
     init {
         val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
         val blue = activity.getColor(R.color.brand_primary)
-        listOf(installs, camera, screenshot, sound).forEach {
+        listOf(installs, camera, screenshot, sound, settings).forEach {
             it.thumbTintList = ColorStateList(states, intArrayOf(blue, 0xFF78909C.toInt()))
             it.trackTintList = ColorStateList(states, intArrayOf(0x800288D1.toInt(), 0x5578909C))
         }
 
         val owner = KioskManager.isDeviceOwner(activity)
-        listOf(installs, camera, screenshot).forEach { it.isEnabled = owner }
+        listOf(installs, camera, screenshot, settings).forEach { it.isEnabled = owner }
         activity.findViewById<TextView>(R.id.tv_controls_note).text =
             if (owner) "Blocks apply to renters. They are lifted while admin mode is on."
             else "The blocks above need Device Owner mode."
 
         load()
 
-        listOf(installs, camera, screenshot, sound).forEach { sw ->
+        listOf(installs, camera, screenshot, sound, settings).forEach { sw ->
             sw.setOnCheckedChangeListener { _, _ -> refresh() }
         }
         val listener = object : SeekBar.OnSeekBarChangeListener {
@@ -83,6 +84,7 @@ class ControlsSection(private val activity: AppCompatActivity) {
         screenshot.isChecked = s.screenshot
         sound.isChecked = s.sound
         maxBar.progress = s.max
+        settings.isChecked = s.settings
         refresh()
     }
 
@@ -93,6 +95,7 @@ class ControlsSection(private val activity: AppCompatActivity) {
         PrefsHelper.setBlockScreenshot(activity, s.screenshot)
         PrefsHelper.setSoundAlertEnabled(activity, s.sound)
         PrefsHelper.setMaxVolume(activity, s.max)
+        PrefsHelper.setBlockSettings(activity, s.settings)
         RentalPolicies.apply(activity)
         refresh()
         Toast.makeText(activity, "Controls saved", Toast.LENGTH_SHORT).show()
@@ -119,6 +122,7 @@ class ControlsSection(private val activity: AppCompatActivity) {
             "Block install/uninstall: ${on(new.installs)}".takeIf { old.installs != new.installs },
             "Block camera: ${on(new.camera)}".takeIf { old.camera != new.camera },
             "Block screenshots: ${on(new.screenshot)}".takeIf { old.screenshot != new.screenshot },
+            "Block Settings and Wi-Fi: ${on(new.settings)}".takeIf { old.settings != new.settings },
             "Sound alert: ${on(new.sound)}".takeIf { old.sound != new.sound },
             "Volume limit: ${old.max}% → ${new.max}%".takeIf { old.max != new.max }
         ).joinToString("\n")
@@ -134,11 +138,17 @@ class ControlsSection(private val activity: AppCompatActivity) {
         show(installs, R.id.tv_status_installs, "Renters cannot add or remove apps", "Renters can add or remove apps")
         show(camera, R.id.tv_status_camera, "No app can use the camera", "Apps can use the camera")
         show(screenshot, R.id.tv_status_screenshot, "Screen capture is blocked", "Screen capture is allowed")
+        show(settings, R.id.tv_status_settings, "Renters cannot open Settings or change Wi-Fi", "Renters can open Settings and change Wi-Fi")
         show(sound, R.id.tv_status_sound, "Beeps when time is almost up", "No warning sound")
         activity.findViewById<TextView>(R.id.tv_max_volume).text = "${maxBar.progress}%"
-        saveBar.visibility = if (hasChanges()) View.VISIBLE else View.GONE
+        val changed = hasChanges()
+        listOf(R.id.btn_controls_save, R.id.btn_controls_discard).forEach {
+            val button = saveBar.findViewById<Button>(it)
+            button.isEnabled = changed
+            button.alpha = if (changed) 1f else 0.4f
+        }
         val count = describeChanges().lines().count { it.isNotEmpty() }
         activity.findViewById<TextView>(R.id.tv_change_count).text =
-            "$count ${if (count == 1) "setting" else "settings"} changed, not applied yet"
+            if (count == 0) "No changes yet" else "$count ${if (count == 1) "setting" else "settings"} changed, not applied yet"
     }
 }

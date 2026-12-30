@@ -30,10 +30,6 @@ class AdminActivity : AppCompatActivity() {
     // Earnings views
     private lateinit var tvTodayAmount: TextView
     private lateinit var tvTodayCount: TextView
-    private lateinit var tvWeekAmount: TextView
-    private lateinit var tvWeekCount: TextView
-    private lateinit var tvMonthAmount: TextView
-    private lateinit var tvMonthCount: TextView
     private lateinit var tvAllTimeAmount: TextView
     private lateinit var tvAllTimeCount: TextView
     private lateinit var listTransactions: ListView
@@ -137,10 +133,6 @@ class AdminActivity : AppCompatActivity() {
     private fun bindAllViews() {
         tvTodayAmount   = findViewById(R.id.tv_today_amount)
         tvTodayCount    = findViewById(R.id.tv_today_count)
-        tvWeekAmount    = findViewById(R.id.tv_week_amount)
-        tvWeekCount     = findViewById(R.id.tv_week_count)
-        tvMonthAmount   = findViewById(R.id.tv_month_amount)
-        tvMonthCount    = findViewById(R.id.tv_month_count)
         tvAllTimeAmount = findViewById(R.id.tv_alltime_amount)
         tvAllTimeCount  = findViewById(R.id.tv_alltime_count)
         listTransactions= findViewById(R.id.list_transactions)
@@ -158,6 +150,9 @@ class AdminActivity : AppCompatActivity() {
         btnClearData    = findViewById(R.id.btn_clear_data)
         tvLockdownStatus = findViewById(R.id.tv_lockdown_status)
         btnAdminHome    = findViewById(R.id.btn_admin_home)
+        // Read from the installed APK, so it always matches versionName in build.gradle
+        findViewById<TextView>(R.id.tv_app_version).text =
+            "PhoneRent v${packageManager.getPackageInfo(packageName, 0).versionName}"
         tabEarnings     = findViewById(R.id.tab_earnings)
         tabApps         = findViewById(R.id.tab_apps)
         tabSettings     = findViewById(R.id.tab_settings)
@@ -220,31 +215,17 @@ class AdminActivity : AppCompatActivity() {
             dao.deleteDemo()
             val now = System.currentTimeMillis()
             val todayStart = startOfDay(now)
-            val weekStart  = com.projectserahpisorent.launcher.utils.EarningsPeriod.range(
-                com.projectserahpisorent.launcher.utils.EarningsPeriod.Type.WEEK,
-                java.time.LocalDate.now()).first
-            val monthStart = startOfMonth(now)
 
             val todayAmt  = withContext(Dispatchers.IO) { dao.sumBetween(todayStart, now) }
             val todayCnt  = withContext(Dispatchers.IO) { dao.countBetween(todayStart, now) }
-            val weekAmt   = withContext(Dispatchers.IO) { dao.sumBetween(weekStart, now) }
-            val weekCnt   = withContext(Dispatchers.IO) { dao.countBetween(weekStart, now) }
-            val monthAmt  = withContext(Dispatchers.IO) { dao.sumBetween(monthStart, now) }
-            val monthCnt  = withContext(Dispatchers.IO) { dao.countBetween(monthStart, now) }
             val allAmt    = withContext(Dispatchers.IO) { dao.sumBetween(0L, now) }
             val allCnt    = withContext(Dispatchers.IO) { dao.countBetween(0L, now) }
 
             tvTodayAmount.setTextColor(resources.getColor(R.color.brand_primary, theme))
-            tvWeekAmount.setTextColor(resources.getColor(R.color.brand_primary, theme))
-            tvMonthAmount.setTextColor(resources.getColor(R.color.brand_primary, theme))
             tvAllTimeAmount.setTextColor(resources.getColor(R.color.brand_primary, theme))
 
             tvTodayAmount.text   = "₱$todayAmt"
             tvTodayCount.text    = formatSessionCount(todayCnt)
-            tvWeekAmount.text    = "₱$weekAmt"
-            tvWeekCount.text     = formatSessionCount(weekCnt)
-            tvMonthAmount.text   = "₱$monthAmt"
-            tvMonthCount.text    = formatSessionCount(monthCnt)
             tvAllTimeAmount.text = "₱$allAmt"
             tvAllTimeCount.text  = formatSessionCount(allCnt)
 
@@ -325,7 +306,13 @@ class AdminActivity : AppCompatActivity() {
                 view.findViewById<ImageView>(R.id.iv_app_icon).setImageDrawable(
                     try { packageManager.getApplicationIcon(pkg) } catch (e: Exception) { null }
                 )
-                view.findViewById<androidx.appcompat.widget.SwitchCompat>(R.id.cb_app).isChecked = pkg in selectedApps
+                val toggle = view.findViewById<androidx.appcompat.widget.SwitchCompat>(R.id.cb_app)
+                val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
+                toggle.thumbTintList = android.content.res.ColorStateList(states,
+                    intArrayOf(getColor(R.color.brand_primary), 0xFF78909C.toInt()))
+                toggle.trackTintList = android.content.res.ColorStateList(states,
+                    intArrayOf(0x800288D1.toInt(), 0x5578909C))
+                toggle.isChecked = pkg in selectedApps
                 return view
             }
         }
